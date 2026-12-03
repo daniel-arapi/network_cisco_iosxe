@@ -1,0 +1,236 @@
+
+PLAY [VLAN management] *********************************************************
+
+TASK [vlan : Validating arguments against arg spec 'main' - Manage VLAN existence and name on Cisco IOS-XE devices.] ***
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: validate input] *********************************************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan/tasks/validate.yml for SW-IOL-L2-01
+
+TASK [vlan : Vlan: reject out-of-range vlan_id] ********************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: reject protected or reserved vlan_id] ***********************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: reject invalid vlan_name length] ****************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: reject invalid vlan_name characters] ************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: gather current state] ***************************************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan/tasks/gather.yml for SW-IOL-L2-01
+
+TASK [vlan : Vlan: gather current VLAN configuration] **************************
+[WARNING]: ansible-pylibssh not installed, falling back to paramiko
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: find matching VLAN entries for the requested vlan_id] *******
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: set current VLAN entry when it exists] **********************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: set current VLAN entry to none when it does not exist] ******
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: gather deletion dependency state] ***************************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan/tasks/gather_dependencies.yml for SW-IOL-L2-01
+
+TASK [vlan : Vlan: gather Layer 2 interface configuration] *********************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: find access interfaces assigned to the requested vlan_id, mode unset] ***
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: find access interfaces assigned to the requested vlan_id, mode access] ***
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: combine access dependency findings] *************************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: reset trunk dependency accumulator] *************************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: reject unparseable trunk allowed-VLAN entries] **************
+skipping: [SW-IOL-L2-01] => (item=[{'name': 'Ethernet0/2', 'trunk': {'encapsulation': 'dot1q', 'allowed_vlans': ['100']}, 'mode': 'trunk'}, '100']) 
+skipping: [SW-IOL-L2-01] => (item=[{'name': 'Ethernet0/3', 'trunk': {'encapsulation': 'dot1q', 'allowed_vlans': ['900']}, 'mode': 'trunk'}, '900']) 
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: find trunk interfaces carrying the requested vlan_id] *******
+ok: [SW-IOL-L2-01] => (item=[{'name': 'Ethernet0/2', 'trunk': {'encapsulation': 'dot1q', 'allowed_vlans': ['100']}, 'mode': 'trunk'}, '100'])
+skipping: [SW-IOL-L2-01] => (item=[{'name': 'Ethernet0/3', 'trunk': {'encapsulation': 'dot1q', 'allowed_vlans': ['900']}, 'mode': 'trunk'}, '900']) 
+
+TASK [vlan : Vlan: combine dependency findings] ********************************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: record whether a dependency was found] **********************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate current vs desired state] **************************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan/tasks/evaluate.yml for SW-IOL-L2-01
+
+TASK [vlan : Vlan: find other VLANs already using the requested vlan_name] *****
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: reject vlan_name already in use by a different vlan_id] *****
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate outcome when VLAN does not exist and is desired present] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate outcome when VLAN does not exist and deletion was requested] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate outcome when VLAN exists and name is unmanaged] ****
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate outcome when VLAN exists and name matches] *********
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate outcome when VLAN exists and name differs] *********
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate outcome when VLAN exists, deletion requested, no dependency found] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: evaluate outcome when VLAN exists, deletion requested, dependency found] ***
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: record previous state and default changed status] ***********
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: determine whether convergence is required] ******************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: report compliant outcome for verify action] *****************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: report compliant outcome for create action] *****************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: report compliant outcome for delete action] *****************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: report noncompliant verify outcome without mutating the device] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: report blocked outcome without mutating the device] *********
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: apply changes for convergence] ******************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: record changed status from the apply result] ****************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: verify resulting state after applying changes] **************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: record provisioned outcome] *********************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: record remediated outcome] **********************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: record removed outcome] *************************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: record unverified outcome] **********************************
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: report predicted change in check mode without mutating the device] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: build base capability_result] *******************************
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: add outcome to capability_result when determined] ***********
+ok: [SW-IOL-L2-01]
+
+TASK [vlan : Vlan: add resulting_state when post-change verification occurred] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Common: validate result contract] **********************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/result_contract/tasks/validate_result_contract.yml for SW-IOL-L2-01
+
+TASK [result_contract : Net_common-contract: Ensure capability_result is defined] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure capability_result is a mapping] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure every required key is present] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Reject unknown keys] **************
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure status is one of the allowed values] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure execution_mode is one of the allowed values] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure verification is one of the allowed values] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure required string fields are valid] ***
+skipping: [SW-IOL-L2-01] => (item=host) 
+skipping: [SW-IOL-L2-01] => (item=capability) 
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure timestamp is valid] ********
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure optional string fields are valid] ***
+skipping: [SW-IOL-L2-01] => (item=requested_action) 
+skipping: [SW-IOL-L2-01] => (item=outcome) 
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure warnings and errors are lists] ***
+skipping: [SW-IOL-L2-01] => (item=warnings) 
+skipping: [SW-IOL-L2-01] => (item=errors) 
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure warnings contain only strings] ***
+skipping: [SW-IOL-L2-01] => (item=VLAN 100 is in use by interface(s): Ethernet0/2. Deletion aborted.) 
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure errors contain only strings] ***
+skipping: [SW-IOL-L2-01]
+
+TASK [result_contract : Net_common-contract: Ensure optional state fields are mappings] ***
+skipping: [SW-IOL-L2-01] => (item=previous_state) 
+skipping: [SW-IOL-L2-01] => (item=resulting_state) 
+skipping: [SW-IOL-L2-01]
+
+TASK [Vlan: expose capability_result] ******************************************
+ok: [SW-IOL-L2-01] => {
+    "capability_result": {
+        "capability": "vlan_management",
+        "errors": [],
+        "execution_mode": "apply",
+        "host": "SW-IOL-L2-01",
+        "outcome": "blocked",
+        "previous_state": {
+            "mtu": 1500,
+            "name": "VLAN0100",
+            "shutdown": "disabled",
+            "state": "active",
+            "vlan_id": 100
+        },
+        "requested_action": "delete",
+        "status": "ok",
+        "timestamp": "2026-12-03T19:56:54Z",
+        "verification": "not_attempted",
+        "warnings": [
+            "VLAN 100 is in use by interface(s): Ethernet0/2. Deletion aborted."
+        ]
+    }
+}
+
+PLAY RECAP *********************************************************************
+SW-IOL-L2-01               : ok=24   changed=0    unreachable=0    failed=0    skipped=41   rescued=0    ignored=0   
+

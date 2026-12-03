@@ -1,0 +1,26 @@
+---
+# Scenario: configure one authenticated server on an unconfigured switch.
+#
+# Precondition: no NTP configuration on the switch.
+# ntp_auth_key comes from the git-ignored vault.yml (vault_ntp_auth_key).
+#
+# Run with --check first, then without:
+#   -l SW-IOL-L2-02 --extra-vars @configure_one_server.yml
+#
+# Expected behavior:
+#   - authenticate, the key, the trusted key, the source and the server are
+#     configured. status: changed, verification: passed,
+#     outcome: provisioned.
+#   - Check mode: status: changed (predicted), verification: not_attempted,
+#     no outcome.
+#   - A second run reports status: ok, outcome: compliant.
+#   - The sync result is reported as a warning if the clock is not yet
+#     synchronized. It never fails the host.
+
+ntp_action: configure
+ntp_servers:
+  - "{{ ntp_lab_server }}"
+ntp_key_id: 1
+ntp_auth_algorithm: md5
+ntp_auth_key: "{{ vault_ntp_auth_key }}"
+ntp_source_interface: "{{ ntp_lab_source }}"

@@ -1,0 +1,7 @@
+---
+# Scenario: excluded ID is not an integer. Expected: fails in argument
+# validation before device contact.
+trunk_interfaces:
+  - Ethernet0/3
+excluded_vlan_ids:
+  - "abc"

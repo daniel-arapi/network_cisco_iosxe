@@ -1,0 +1,21 @@
+---
+# net_iosxe/vlan_cleanup: expand allowed-VLAN entries into a sorted ID list.
+# Input:  vlan_cleanup_parse_input (list of "N" or "N-M" strings).
+# Output: vlan_cleanup_parsed_ids (sorted list of ints).
+# The caller has already rejected any entry that is not "N" or "N-M".
+
+- name: "Vlan cleanup: reset parsed IDs"
+  ansible.builtin.set_fact:
+    vlan_cleanup_parsed_ids: []
+
+- name: "Vlan cleanup: expand each allowed-VLAN entry"
+  ansible.builtin.set_fact:
+    vlan_cleanup_parsed_ids: >-
+      {{ vlan_cleanup_parsed_ids
+         + (range(item.split('-')[0] | int,
+                  (item.split('-')[-1] | int) + 1) | list) }}
+  loop: "{{ vlan_cleanup_parse_input }}"
+
+- name: "Vlan cleanup: sort and de-duplicate parsed IDs"
+  ansible.builtin.set_fact:
+    vlan_cleanup_parsed_ids: "{{ vlan_cleanup_parsed_ids | unique | sort | list }}"

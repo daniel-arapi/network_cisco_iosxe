@@ -1,0 +1,84 @@
+[
+  {
+    "capability": "vlan_cleanup",
+    "errors": [],
+    "execution_mode": "check",
+    "host": "SW-IOL-L2-01",
+    "previous_state": {
+      "kept_in_use": [
+        900,
+        912
+      ],
+      "kept_protected": [
+        1,
+        913,
+        1002,
+        1003,
+        1004,
+        1005
+      ],
+      "removal_candidates": [
+        910,
+        911
+      ],
+      "vlan_ids": [
+        1,
+        900,
+        910,
+        911,
+        912,
+        913,
+        1002,
+        1003,
+        1004,
+        1005
+      ]
+    },
+    "requested_action": "cleanup",
+    "status": "changed",
+    "timestamp": "2026-12-03T18:49:47Z",
+    "verification": "not_attempted",
+    "warnings": []
+  },
+  {
+    "capability": "vlan_cleanup",
+    "errors": [],
+    "execution_mode": "check",
+    "host": "SW-IOL-L2-02",
+    "previous_state": {
+      "kept_in_use": [
+        901,
+        912
+      ],
+      "kept_protected": [
+        1,
+        913,
+        1002,
+        1003,
+        1004,
+        1005
+      ],
+      "removal_candidates": [
+        910,
+        911
+      ],
+      "vlan_ids": [
+        1,
+        901,
+        910,
+        911,
+        912,
+        913,
+        1002,
+        1003,
+        1004,
+        1005
+      ]
+    },
+    "requested_action": "cleanup",
+    "status": "changed",
+    "timestamp": "2026-12-03T18:49:47Z",
+    "verification": "not_attempted",
+    "warnings": []
+  }
+]

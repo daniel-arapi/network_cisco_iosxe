@@ -1,0 +1,40 @@
+SW-IOL-L2-01 | SUCCESS => {
+    "changed": false,
+    "stdout": [
+        "VLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n1    default                          active    \n900  NTP-DATA                         active    \n912  CLEAN-ACCESS                     active    Et0/2\n913  CLEAN-PROTECTED                  active    \n1002 fddi-default                     act/unsup \n1003 token-ring-default               act/unsup \n1004 fddinet-default                  act/unsup \n1005 trnet-default                    act/unsup"
+    ],
+    "stdout_lines": [
+        [
+            "VLAN Name                             Status    Ports",
+            "---- -------------------------------- --------- -------------------------------",
+            "1    default                          active    ",
+            "900  NTP-DATA                         active    ",
+            "912  CLEAN-ACCESS                     active    Et0/2",
+            "913  CLEAN-PROTECTED                  active    ",
+            "1002 fddi-default                     act/unsup ",
+            "1003 token-ring-default               act/unsup ",
+            "1004 fddinet-default                  act/unsup ",
+            "1005 trnet-default                    act/unsup"
+        ]
+    ]
+}
+SW-IOL-L2-02 | SUCCESS => {
+    "changed": false,
+    "stdout": [
+        "VLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n1    default                          active    \n901  NTP-DATA                         active    \n912  CLEAN-ACCESS                     active    Et0/2\n913  CLEAN-PROTECTED                  active    \n1002 fddi-default                     act/unsup \n1003 token-ring-default               act/unsup \n1004 fddinet-default                  act/unsup \n1005 trnet-default                    act/unsup"
+    ],
+    "stdout_lines": [
+        [
+            "VLAN Name                             Status    Ports",
+            "---- -------------------------------- --------- -------------------------------",
+            "1    default                          active    ",
+            "901  NTP-DATA                         active    ",
+            "912  CLEAN-ACCESS                     active    Et0/2",
+            "913  CLEAN-PROTECTED                  active    ",
+            "1002 fddi-default                     act/unsup ",
+            "1003 token-ring-default               act/unsup ",
+            "1004 fddinet-default                  act/unsup ",
+            "1005 trnet-default                    act/unsup"
+        ]
+    ]
+}

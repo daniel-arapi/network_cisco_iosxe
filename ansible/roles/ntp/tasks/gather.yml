@@ -1,0 +1,105 @@
+---
+# net_iosxe/ntp: gather current NTP state into ntp_snapshot.
+#
+# Also used by verify.yml to re-gather after a change.
+#
+# ios_ntp_global masks the key string in gathered state, so the managed key
+# is read with one targeted show command instead. That task and the one
+# that parses it use no_log, and only a state (absent, match, differs)
+# leaves them. No key material is stored in ntp_snapshot.
+
+- name: "Ntp: gather NTP global configuration"
+  cisco.ios.ios_ntp_global:
+    state: gathered
+  register: ntp_gathered_result
+  until: ntp_gathered_result is succeeded
+  retries: "{{ ntp_read_retries }}"
+  delay: "{{ ntp_read_delay }}"
+  no_log: true
+
+- name: "Ntp: gather Layer 3 interface configuration"
+  cisco.ios.ios_l3_interfaces:
+    state: gathered
+  register: ntp_l3_gathered_result
+  until: ntp_l3_gathered_result is succeeded
+  retries: "{{ ntp_read_retries }}"
+  delay: "{{ ntp_read_delay }}"
+
+- name: "Ntp: read the managed authentication key line"
+  cisco.ios.ios_command:
+    commands:
+      - "show running-config | include ^ntp authentication-key
+        {{ ntp_key_id }} "
+  register: ntp_key_line_result
+  until: ntp_key_line_result is succeeded
+  retries: "{{ ntp_read_retries }}"
+  delay: "{{ ntp_read_delay }}"
+  no_log: true
+
+- name: "Ntp: classify the managed authentication key"
+  ansible.builtin.set_fact:
+    ntp_key_tokens: "{{ ntp_key_line_result.stdout[0].split() }}"
+  no_log: true
+
+- name: "Ntp: record managed key state without key material"
+  ansible.builtin.set_fact:
+    ntp_key_current:
+      id: "{{ ntp_key_id }}"
+      algorithm: "{{ ntp_key_tokens[3] | default(none) }}"
+      state: >-
+        {{
+          'absent' if ntp_key_tokens | length == 0
+          else 'match'
+          if (ntp_key_tokens | length >= 6
+              and ntp_key_tokens[3] == ntp_auth_algorithm
+              and ntp_key_tokens[4] == ntp_auth_key
+              and ntp_key_tokens[5] == '7')
+          else 'differs'
+        }}
+  no_log: true
+
+- name: "Ntp: discard raw key line"
+  ansible.builtin.set_fact:
+    ntp_key_tokens: []
+    ntp_key_line_result: {}
+  no_log: true
+
+- name: "Ntp: record sanitized NTP state"
+  ansible.builtin.set_fact:
+    ntp_snapshot:
+      authenticate: "{{ ntp_gathered_result.gathered.authenticate
+        | default(false) }}"
+      key: "{{ ntp_key_current }}"
+      trusted: >-
+        {{
+          (
+            ntp_gathered_result.gathered.trusted_keys | default([])
+            | selectattr('range_start', 'le', ntp_key_id)
+            | selectattr('range_end', 'defined')
+            | selectattr('range_end', 'ge', ntp_key_id)
+            | list | length > 0
+          ) or (
+            ntp_gathered_result.gathered.trusted_keys | default([])
+            | selectattr('range_start', 'equalto', ntp_key_id)
+            | rejectattr('range_end', 'defined')
+            | list | length > 0
+          )
+        }}
+      source: "{{ ntp_gathered_result.gathered.source | default(none) }}"
+      servers: "{{ ntp_gathered_result.gathered.servers | default([])
+        | sort(attribute='server') }}"
+      peers_using_key: >-
+        {{
+          ntp_gathered_result.gathered.peers | default([])
+          | selectattr('key_id', 'defined')
+          | selectattr('key_id', 'equalto', ntp_key_id)
+          | map(attribute='peer') | list
+        }}
+      source_interface_usable: >-
+        {{
+          (ntp_source_interface | lower) in (
+            ntp_l3_gathered_result.gathered | default([])
+            | selectattr('ipv4', 'defined')
+            | map(attribute='name') | map('lower') | list
+          )
+        }}

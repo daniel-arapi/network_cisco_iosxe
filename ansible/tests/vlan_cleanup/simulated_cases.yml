@@ -1,0 +1,150 @@
+---
+# Simulated data. NO DEVICE IS CONTACTED. Runs only the role's evaluation
+# logic (tasks/evaluate.yml) against made-up "gathered" interface data, so the
+# lab does not need a spare access port or special fixtures.
+# Run:  ansible-playbook tests/vlan_cleanup/simulated_cases.yml
+# Every case prints PASS or stops with FAIL and the plan it got.
+- name: vlan_cleanup evaluation against simulated data (no device)
+  hosts: localhost
+  gather_facts: false
+  vars:
+    t2_allowed: ["914", "915", "916"]
+    cases:
+      - name: S1 access port keeps its VLAN
+        trunks: [Ethernet0/2]
+        l2:
+          - {name: Ethernet0/1, mode: access, access: {vlan: 914}}
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["914", "915"]}}
+        expect:
+          - {interface: Ethernet0/2, status: ok, remove: [915], keep: [914], kept_in_use: [914]}
+        expect_work: [Ethernet0/2]
+        expect_problems: 0
+      - name: S2 access port with no explicit mode keeps its VLAN
+        trunks: [Ethernet0/2]
+        l2:
+          - {name: Ethernet0/1, access: {vlan: 914}}
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["914", "915"]}}
+        expect:
+          - {interface: Ethernet0/2, status: ok, remove: [915], keep: [914], kept_in_use: [914]}
+        expect_work: [Ethernet0/2]
+        expect_problems: 0
+      - name: S3 stale access VLAN on a trunk-mode port does not keep a VLAN
+        trunks: [Ethernet0/2]
+        excluded: [916]
+        l2:
+          - {name: Ethernet0/1, mode: trunk, access: {vlan: 915}, trunk: {allowed_vlans: ["999"]}}
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["914", "915", "916"]}}
+        expect:
+          - {interface: Ethernet0/2, status: ok, remove: [914, 915], keep: [916], kept_in_use: []}
+        expect_work: [Ethernet0/2]
+        expect_problems: 0
+      - name: S4 SVI keeps its VLAN
+        trunks: [Ethernet0/2]
+        excluded: [916]
+        interfaces: [{name: Vlan915}]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["914", "915", "916"]}}
+        expect:
+          - {interface: Ethernet0/2, status: ok, remove: [914], keep: [915, 916], kept_in_use: [915]}
+        expect_work: [Ethernet0/2]
+        expect_problems: 0
+      - name: S5 native VLAN of the trunk is kept
+        trunks: [Ethernet0/2]
+        excluded: [916]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {native_vlan: 914, allowed_vlans: ["914", "915", "916"]}}
+        expect:
+          - {interface: Ethernet0/2, status: ok, remove: [915], keep: [914, 916], kept_in_use: [914]}
+        expect_work: [Ethernet0/2]
+        expect_problems: 0
+      - name: S6 range 10-20 with one VLAN excluded is split
+        trunks: [Ethernet0/2]
+        excluded: [15]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["10-20"]}}
+        expect:
+          - {interface: Ethernet0/2, status: ok, remove: [10, 11, 12, 13, 14, 16, 17, 18, 19, 20], keep: [15], kept_in_use: []}
+        expect_work: [Ethernet0/2]
+        expect_problems: 0
+      - name: S7 range plus a single ID
+        trunks: [Ethernet0/2]
+        excluded: [935]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["930-940", "945"]}}
+        expect:
+          - {interface: Ethernet0/2, status: ok, remove: [930, 931, 932, 933, 934, 936, 937, 938, 939, 940, 945], keep: [935], kept_in_use: []}
+        expect_work: [Ethernet0/2]
+        expect_problems: 0
+      - name: S8 removal that would empty the allowed list is refused
+        trunks: [Ethernet0/2]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["915"]}}
+        expect:
+          - {interface: Ethernet0/2, status: would_empty, remove: [915], keep: [], kept_in_use: []}
+        expect_work: []
+        expect_problems: 1
+      - name: S9 comma-joined allowed entry is unparseable and refused
+        trunks: [Ethernet0/2]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["10,20"]}}
+        expect:
+          - {interface: Ethernet0/2, status: unparseable, remove: [], keep: [], kept_in_use: []}
+        expect_work: []
+        expect_problems: 1
+      - name: S10 text allowed entry is unparseable and refused
+        trunks: [Ethernet0/2]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["abc"]}}
+        expect:
+          - {interface: Ethernet0/2, status: unparseable, remove: [], keep: [], kept_in_use: []}
+        expect_work: []
+        expect_problems: 1
+      - name: S11 default allow-all trunk has nothing to remove
+        trunks: [Ethernet0/2]
+        l2:
+          - {name: Ethernet0/2, mode: trunk}
+        expect:
+          - {interface: Ethernet0/2, status: no_explicit_list, remove: [], keep: [], kept_in_use: []}
+        expect_work: []
+        expect_problems: 0
+      - name: S12 allowed list "all" has nothing to remove
+        trunks: [Ethernet0/2]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["all"]}}
+        expect:
+          - {interface: Ethernet0/2, status: no_explicit_list, remove: [], keep: [], kept_in_use: []}
+        expect_work: []
+        expect_problems: 0
+      - name: S13 interface that is not a trunk is refused
+        trunks: [Ethernet0/1]
+        l2:
+          - {name: Ethernet0/1, mode: access, access: {vlan: 914}}
+        expect:
+          - {interface: Ethernet0/1, status: not_trunk, remove: [], keep: [], kept_in_use: []}
+        expect_work: []
+        expect_problems: 1
+      - name: S14 interface the switch does not report is refused as missing
+        trunks: [Ethernet0/9]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["914", "915"]}}
+        expect:
+          - {interface: Ethernet0/9, status: missing, remove: [], keep: [], kept_in_use: []}
+        expect_work: []
+        expect_problems: 1
+      - name: S15 other interfaces continue after one is refused
+        trunks: [Ethernet0/9, Ethernet0/2]
+        l2:
+          - {name: Ethernet0/2, mode: trunk, trunk: {allowed_vlans: ["914", "915"]}}
+          - {name: Ethernet0/1, mode: access, access: {vlan: 914}}
+        expect:
+          - {interface: Ethernet0/9, status: missing, remove: [], keep: [], kept_in_use: []}
+          - {interface: Ethernet0/2, status: ok, remove: [915], keep: [914], kept_in_use: [914]}
+        expect_work: [Ethernet0/2]
+        expect_problems: 1
+  tasks:
+    - name: Run each simulated case
+      ansible.builtin.include_tasks: simulated_case.yml
+      loop: "{{ cases }}"
+      loop_control:
+        loop_var: case
+        label: "{{ case.name }}"

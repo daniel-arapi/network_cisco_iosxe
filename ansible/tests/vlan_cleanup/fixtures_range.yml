@@ -1,0 +1,15 @@
+---
+# Lab setup for the range test. Run only against iosxe-lab, with approval.
+# Changes both switches: Et0/2 becomes a trunk allowing 930-940,945.
+# The VLANs do not need to exist in the VLAN database.
+- name: Create range fixture
+  hosts: cisco_switches
+  gather_facts: false
+  tasks:
+    - name: Set the allowed list on Et0/2
+      cisco.ios.ios_config:
+        parents: interface Ethernet0/2
+        lines:
+          - switchport trunk encapsulation dot1q
+          - switchport mode trunk
+          - switchport trunk allowed vlan 930-940,945

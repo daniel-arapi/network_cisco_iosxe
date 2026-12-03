@@ -1,0 +1,23 @@
+---
+namespace: onelm
+name: network_cisco_iosxe
+version: 1.2.1
+
+readme: README.md
+
+authors:
+  - Patrick Lane
+
+description: Automated playbook that for 1LM Network Cisco IOS XE configuration.
+
+license:
+  - Apache-2.0
+
+repository: https://gitlab.us.lmco.com/aero-classified-it/unclassified/ark/in-development/collections/network/network_cisco_iosxe
+
+tags:
+  - networking
+  - automation
+  - cisco
+
+dependencies: {}

@@ -1,0 +1,18 @@
+---
+# Scenario: ntp_auth_key is not provided.
+#
+# Offline test: fails during validation, before any device contact.
+# The key is a fake literal because the role never reaches the device.
+#
+# Run: --extra-vars @missing_auth_key.yml
+#
+# Expected behavior:
+#   - Host fails with: argument spec error (missing required ntp_auth_key)
+#   - No configuration change; capability_result is never built.
+
+ntp_action: verify
+ntp_servers:
+  - 10.10.90.10
+ntp_key_id: 1
+ntp_auth_algorithm: md5
+ntp_source_interface: Vlan900

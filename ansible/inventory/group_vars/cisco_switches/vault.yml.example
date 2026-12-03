@@ -1,0 +1,15 @@
+---
+# Template for the switch login. Safe to commit: it holds placeholders only.
+#
+# To use it:
+#   1. Copy this file to vault.yml in the same folder.
+#   2. Replace the placeholder values with your own login.
+#
+# vault.yml is listed in .gitignore and must never be committed.
+# The file is plain text. It is not encrypted with Ansible Vault.
+vault_ansible_username: "CHANGE_ME"
+vault_ansible_password: "CHANGE_ME"
+
+# NTP authentication key for the ntp role, in the form IOS-XE stores it
+# (encryption type 7). Use a lab-only value. Never commit the real one.
+vault_ntp_auth_key: "CHANGE_ME"

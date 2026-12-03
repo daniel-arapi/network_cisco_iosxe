@@ -1,0 +1,43 @@
+#cloud-config
+# Cloud-init configuration for SRV-INFRA-01 (Ubuntu 24.04 in CML).
+# This file holds the CML Virtual Sandbox lab login. It is a lab-only default and the owner allows it in Git.
+# The NTP key is not in this file. See lab/cml/README.md.
+
+# HOSTNAME
+hostname: SRV-INFRA-01
+manage_etc_hosts: true
+
+# DEFAULT USER
+system_info:
+  default_user:
+    name: cisco
+
+# AUTHENTICATION
+# Lab-only public key. The private key stays on the Mac (~/.ssh/cml_lab_ed25519).
+ssh_authorized_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPQu7ee6nt0VmQr5qs1waLMPBFgcAvD4GHHkuOW8wJWT darapi@Daniel-Macbook-Air-2.local
+password: cisco
+chpasswd:
+  expire: false
+ssh_pwauth: true
+
+# NETWORK CONFIGURATION
+write_files:
+  - path: /etc/netplan/60-management.yaml
+    owner: root:root
+    permissions: '0600'
+    content: |
+      network:
+        version: 2
+        ethernets:
+          ens2:
+            dhcp4: false
+            addresses:
+              - 10.10.20.10/24
+            routes:
+              - to: default
+                via: 10.10.20.254
+
+# APPLY NETWORK CONFIGURATION
+runcmd:
+  - netplan apply

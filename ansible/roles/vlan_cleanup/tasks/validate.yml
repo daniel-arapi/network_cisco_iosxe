@@ -1,0 +1,23 @@
+---
+# net_iosxe/vlan_cleanup: input validation. No device contact.
+# argument_specs.yml enforces required fields and types. This file checks
+# what it cannot express: a non-empty list and numeric ranges.
+
+- name: "Vlan cleanup: reject an empty trunk_interfaces list"
+  ansible.builtin.fail:
+    msg: "trunk_interfaces must name at least one trunk interface."
+  when: trunk_interfaces | length == 0
+
+- name: "Vlan cleanup: reject a blank trunk interface name"
+  ansible.builtin.fail:
+    msg: "trunk_interfaces must not contain a blank name."
+  loop: "{{ trunk_interfaces }}"
+  when: item | trim | length == 0
+
+- name: "Vlan cleanup: reject out-of-range excluded_vlan_ids"
+  ansible.builtin.fail:
+    msg: >-
+      excluded_vlan_ids must hold values between
+      {{ vlan_cleanup_id_min }} and {{ vlan_cleanup_id_max }}; got {{ item }}.
+  loop: "{{ excluded_vlan_ids }}"
+  when: item < vlan_cleanup_id_min or item > vlan_cleanup_id_max

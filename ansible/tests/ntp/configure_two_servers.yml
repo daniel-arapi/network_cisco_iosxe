@@ -1,0 +1,26 @@
+---
+# Scenario: configure two authenticated servers on a switch.
+#
+# Precondition: the lab server answers on a second address (ntp_lab_server_2,
+# for example 10.10.91.11 on SW-IOL-L2-02). Start from an unconfigured switch,
+# or from a switch that holds only the first server (a partial-state test).
+# ntp_auth_key comes from the git-ignored vault.yml (vault_ntp_auth_key).
+#
+# Run with --check first, then without:
+#   -l SW-IOL-L2-02 --extra-vars @configure_two_servers.yml
+#
+# Expected behavior:
+#   - Both servers are configured with key 1. status: changed,
+#     verification: passed, outcome: provisioned (or remediated when the
+#     first server already existed).
+#   - A second run reports status: ok, outcome: compliant.
+#   - Matrix scenarios: P2, R5, I2.
+
+ntp_action: configure
+ntp_servers:
+  - "{{ ntp_lab_server }}"
+  - "{{ ntp_lab_server_2 }}"
+ntp_key_id: 1
+ntp_auth_algorithm: md5
+ntp_auth_key: "{{ vault_ntp_auth_key }}"
+ntp_source_interface: "{{ ntp_lab_source }}"

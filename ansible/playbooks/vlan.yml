@@ -1,0 +1,14 @@
+---
+- name: VLAN management
+  hosts: cisco_switches
+  gather_facts: false
+
+  roles:
+    - vlan
+    # Must follow vlan: it validates the capability_result fact vlan sets.
+    - result_contract
+
+  post_tasks:
+    - name: "Vlan: expose capability_result"
+      ansible.builtin.debug:
+        var: capability_result

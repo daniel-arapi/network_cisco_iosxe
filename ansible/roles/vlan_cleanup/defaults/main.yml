@@ -1,0 +1,12 @@
+---
+# Public inputs (see meta/argument_specs.yml).
+# trunk_interfaces has no default: the caller must name the trunks.
+
+# VLAN IDs the caller wants kept on every named trunk.
+excluded_vlan_ids: []
+
+vlan_cleanup_id_min: 1
+vlan_cleanup_id_max: 4094
+
+# Audit lines go on the controller, one file per host (no write races).
+vlan_cleanup_audit_dir: "{{ playbook_dir }}/../reports/vlan_cleanup"

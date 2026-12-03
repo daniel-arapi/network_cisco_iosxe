@@ -1,0 +1,29 @@
+---
+# One simulated case. Loop variable: case. See simulated_cases.yml.
+- name: Load the simulated device data
+  ansible.builtin.set_fact:
+    trunk_interfaces: "{{ case.trunks }}"
+    excluded_vlan_ids: "{{ case.excluded | default([]) }}"
+    vlan_cleanup_l2_result: {gathered: "{{ case.l2 }}"}
+    vlan_cleanup_interfaces_result: {gathered: "{{ case.interfaces | default([]) }}"}
+
+- name: Run the role's evaluation
+  ansible.builtin.include_role:
+    name: vlan_cleanup
+    tasks_from: evaluate.yml
+
+- name: Project the plan to the compared fields
+  ansible.builtin.set_fact:
+    sim_got: >-
+      {% set out = [] %}{% for p in vlan_cleanup_plan %}{% set _ = out.append({'interface': p.interface, 'status': p.status, 'remove': p.remove, 'keep': p.keep, 'kept_in_use': p.kept_in_use}) %}{% endfor %}{{ out }}
+    sim_work: "{{ vlan_cleanup_work | map(attribute='interface') | list }}"
+    sim_problems: "{{ vlan_cleanup_problems | length }}"
+
+- name: "Check: {{ case.name }}"
+  ansible.builtin.assert:
+    that:
+      - sim_got == case.expect
+      - sim_work == case.expect_work
+      - sim_problems | int == case.expect_problems
+    success_msg: "PASS {{ case.name }}"
+    fail_msg: "FAIL {{ case.name }}: got {{ sim_got }}, work {{ sim_work }}, problems {{ sim_problems }}; expected {{ case.expect }}, work {{ case.expect_work }}, problems {{ case.expect_problems }}"

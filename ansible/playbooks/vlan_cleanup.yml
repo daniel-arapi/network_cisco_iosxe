@@ -1,0 +1,14 @@
+---
+- name: VLAN cleanup (remove unused, unprotected VLANs)
+  hosts: cisco_switches
+  gather_facts: false
+
+  roles:
+    - vlan_cleanup
+    # Must follow vlan_cleanup: it validates the capability_result fact.
+    - result_contract
+
+  post_tasks:
+    - name: "Vlan cleanup: expose capability_result"
+      ansible.builtin.debug:
+        var: capability_result

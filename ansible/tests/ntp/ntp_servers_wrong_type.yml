@@ -1,0 +1,19 @@
+---
+# Scenario: ntp_servers is a string, not a list.
+#
+# Offline test: fails during validation, before any device contact.
+# The key is a fake literal because the role never reaches the device.
+#
+# Run: --extra-vars @ntp_servers_wrong_type.yml
+#
+# Expected behavior:
+#   - Host fails with: ntp_servers must be a list of IPv4 addresses;
+#     got AnsibleUnicode.
+#   - No configuration change; capability_result is never built.
+
+ntp_action: verify
+ntp_key_id: 1
+ntp_auth_algorithm: md5
+ntp_auth_key: FAKE-KEY-NOT-A-SECRET
+ntp_source_interface: Vlan900
+ntp_servers: 10.10.90.10

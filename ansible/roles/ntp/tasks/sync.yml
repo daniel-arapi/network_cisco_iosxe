@@ -1,0 +1,111 @@
+---
+# net_iosxe/ntp: operational synchronization check. Report only.
+#
+# Configuration and synchronization are separate: a correctly configured
+# device can need time to synchronize. This file never fails the host and
+# never changes configuration. After a real change it polls a bounded number
+# of times; otherwise it reads once. Results go to ntp_sync and
+# ntp_sync_warnings. An empty string means the device did not report the value.
+#
+# IOL-L2 can report 'unsynchronized' while the server is already the
+# selected system peer, so the system peer is reported separately.
+#
+# If the poll ends before the clock synchronizes, the last reading is still
+# reported (as unsynchronized). 'Unavailable' means the show commands
+# themselves failed and returned no output.
+
+- name: "Ntp: read NTP operational state"
+  block:
+    - name: "Ntp: read show ntp status and show ntp associations"
+      cisco.ios.ios_command:
+        commands:
+          - show ntp status
+          - show ntp associations
+      register: ntp_sync_raw
+      until: >-
+        ntp_sync_raw is succeeded
+        and ntp_sync_raw.stdout[0] is regex('Clock is synchronized')
+      retries: "{{ ntp_sync_retries if ntp_poll_for_sync else 0 }}"
+      delay: "{{ ntp_sync_delay }}"
+  rescue:
+    - name: "Ntp: note whether the last attempt returned output"
+      ansible.builtin.set_fact:
+        ntp_sync_has_output: "{{ ntp_sync_raw.stdout is defined }}"
+
+- name: "Ntp: record operational state"
+  ansible.builtin.set_fact:
+    ntp_sync:
+      available: true
+      synchronized: >-
+        {{ ntp_sync_raw.stdout[0] is regex('Clock is synchronized') }}
+      stratum: >-
+        {{ (ntp_sync_raw.stdout[0]
+            | regex_search('stratum ([0-9]+)', '\1') | first | int)
+        if ntp_sync_raw.stdout[0] is regex('stratum [0-9]+')
+        else none }}
+      reference: >-
+        {{ (ntp_sync_raw.stdout[0]
+            | regex_search('reference is ([^ ,]+)', '\1') | first)
+        if ntp_sync_raw.stdout[0] is regex('reference is ')
+        else none }}
+      system_peer: >-
+        {{ (ntp_sync_raw.stdout[1]
+            | regex_search('(?m)^\*~?([0-9.]+)', '\1') | first)
+        if ntp_sync_raw.stdout[1] is regex('(?m)^\*~?[0-9.]+')
+        else none }}
+  when: ntp_sync_has_output | default(true)
+
+- name: "Ntp: judge operational health"
+  ansible.builtin.set_fact:
+    ntp_sync: >-
+      {{
+        ntp_sync | combine({'healthy':
+          ntp_sync.synchronized
+          and ntp_sync.stratum | string | length > 0
+          and ntp_sync.stratum | int <= ntp_max_stratum
+          and ntp_sync.reference in ntp_servers
+        })
+      }}
+  when: ntp_sync_has_output | default(true)
+
+- name: "Ntp: warn when the clock is not healthy"
+  ansible.builtin.set_fact:
+    ntp_sync_warnings:
+      - >-
+        NTP sync verification failed:
+        {{
+          [
+            (
+              'clock is not synchronized'
+              ~ (' (system peer ' ~ ntp_sync.system_peer ~ ' selected)'
+                 if ntp_sync.system_peer | string | length > 0
+                 else '')
+              if not ntp_sync.synchronized else none
+            ),
+            (
+              'stratum ' ~ ntp_sync.stratum ~ ' is above the limit of '
+              ~ ntp_max_stratum
+              if ntp_sync.synchronized
+              and ntp_sync.stratum | string | length > 0
+              and ntp_sync.stratum | int > ntp_max_stratum else none
+            ),
+            (
+              ('reference ' ~ ntp_sync.reference
+               ~ ' is not a managed server'
+               if ntp_sync.reference | string | length > 0
+               else 'no reference clock is selected')
+              if ntp_sync.reference not in ntp_servers else none
+            )
+          ] | select | join('; ')
+        }}.
+  when:
+    - ntp_sync_has_output | default(true)
+    - not ntp_sync.healthy
+
+- name: "Ntp: record that operational state is unavailable"
+  ansible.builtin.set_fact:
+    ntp_sync:
+      available: false
+    ntp_sync_warnings:
+      - "NTP operational state unavailable: show ntp command failed."
+  when: not (ntp_sync_has_output | default(true))

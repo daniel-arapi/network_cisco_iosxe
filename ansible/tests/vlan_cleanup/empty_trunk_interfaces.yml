@@ -1,0 +1,3 @@
+---
+# Scenario: empty list. Expected: fails in validation before device contact.
+trunk_interfaces: []

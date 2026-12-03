@@ -1,0 +1,207 @@
+---
+# net_iosxe/vlan: role entry point.
+#
+# Lifecycle: validate -> gather -> evaluate -> apply (create only, when
+# required) -> verify (post-change only, real execution only) -> build
+# capability_result.
+#
+# This role produces capability_result but does not validate it against the
+# net_common contract. Cross-role composition belongs to the calling playbook.
+
+- name: "Vlan: validate input"
+  ansible.builtin.include_tasks: validate.yml
+
+- name: "Vlan: gather current state"
+  ansible.builtin.include_tasks: gather.yml
+
+- name: "Vlan: gather deletion dependency state"
+  ansible.builtin.include_tasks: gather_dependencies.yml
+  when:
+    - vlan_action == 'delete'
+    - vlan_current is not none
+
+- name: "Vlan: evaluate current vs desired state"
+  ansible.builtin.include_tasks: evaluate.yml
+
+- name: "Vlan: record previous state and default changed status"
+  ansible.builtin.set_fact:
+    vlan_previous_state: "{{ vlan_current | default({}, true) }}"
+    vlan_changed: false
+
+- name: "Vlan: determine whether convergence is required"
+  ansible.builtin.set_fact:
+    vlan_convergence_required: >-
+      {{
+        (vlan_action == 'create' and vlan_outcome in ['provisioning_required',
+        'remediation_required'])
+        or (vlan_action == 'delete' and vlan_outcome == 'removal_required')
+      }}
+
+# ---------------------------------------------------------------------------
+# No-mutation paths
+# ---------------------------------------------------------------------------
+
+- name: "Vlan: report compliant outcome for verify action"
+  ansible.builtin.set_fact:
+    vlan_verification: passed
+    vlan_final_outcome: compliant
+  when:
+    - vlan_action == 'verify'
+    - vlan_outcome == 'compliant'
+
+- name: "Vlan: report compliant outcome for create action"
+  ansible.builtin.set_fact:
+    vlan_verification: passed
+    vlan_final_outcome: compliant
+  when:
+    - vlan_action == 'create'
+    - vlan_outcome == 'compliant'
+
+- name: "Vlan: report compliant outcome for delete action"
+  ansible.builtin.set_fact:
+    vlan_verification: passed
+    vlan_final_outcome: compliant
+  when:
+    - vlan_action == 'delete'
+    - vlan_outcome == 'compliant'
+
+- name: "Vlan: report noncompliant verify outcome without mutating the device"
+  ansible.builtin.set_fact:
+    vlan_verification: failed
+    vlan_final_outcome: noncompliant
+  when:
+    - vlan_action == 'verify'
+    - vlan_outcome in ['provisioning_required', 'remediation_required']
+
+- name: "Vlan: report blocked outcome without mutating the device"
+  ansible.builtin.set_fact:
+    vlan_verification: not_attempted
+    vlan_final_outcome: blocked
+    vlan_warnings:
+      - >-
+        VLAN {{ vlan_id }} is in use by interface(s):
+        {{ vlan_dependency_interface_names | join(', ') }}. Deletion aborted.
+  when:
+    - vlan_action == 'delete'
+    - vlan_outcome == 'blocked'
+
+# ---------------------------------------------------------------------------
+# Mutation path
+# ---------------------------------------------------------------------------
+
+- name: "Vlan: apply changes for convergence"
+  ansible.builtin.include_tasks: apply.yml
+  when: vlan_convergence_required
+
+- name: "Vlan: record changed status from the apply result"
+  ansible.builtin.set_fact:
+    vlan_changed: >-
+      {{
+        (vlan_apply_no_name_result.changed | default(false))
+        or (vlan_apply_named_result.changed | default(false))
+        or (vlan_apply_delete_result.changed | default(false))
+      }}
+  when: vlan_convergence_required
+
+# Post-change verification runs only after a real configuration attempt.
+# In check mode, ios_vlans predicts changes without mutating the device.
+- name: "Vlan: verify resulting state after applying changes"
+  ansible.builtin.include_tasks: verify.yml
+  when:
+    - vlan_convergence_required
+    - not ansible_check_mode
+
+- name: "Vlan: record provisioned outcome"
+  ansible.builtin.set_fact:
+    vlan_final_outcome: provisioned
+  when:
+    - vlan_action == 'create'
+    - vlan_outcome == 'provisioning_required'
+    - not ansible_check_mode
+    - vlan_indeterminate is not defined
+
+- name: "Vlan: record remediated outcome"
+  ansible.builtin.set_fact:
+    vlan_final_outcome: remediated
+  when:
+    - vlan_action == 'create'
+    - vlan_outcome == 'remediation_required'
+    - not ansible_check_mode
+    - vlan_indeterminate is not defined
+
+- name: "Vlan: record removed outcome"
+  ansible.builtin.set_fact:
+    vlan_final_outcome: removed
+  when:
+    - vlan_action == 'delete'
+    - vlan_outcome == 'removal_required'
+    - not ansible_check_mode
+    - vlan_indeterminate is not defined
+
+# vlan_indeterminate is set by verify.yml's rescue block when the
+# post-apply re-gather could not be completed after bounded recovery
+# attempts. A mutation may genuinely have reached the device, so this is
+# reported as unverified rather than assumed to have failed or succeeded.
+- name: "Vlan: record unverified outcome"
+  ansible.builtin.set_fact:
+    vlan_final_outcome: unverified
+  when:
+    - vlan_convergence_required
+    - not ansible_check_mode
+    - vlan_indeterminate | default(false)
+
+# ---------------------------------------------------------------------------
+# Check mode
+# ---------------------------------------------------------------------------
+
+# No real device change occurs in check mode, so post-change verification
+# is not attempted. Applies equally to a predicted create/remediate and a
+# predicted delete.
+#
+# vlan_final_outcome is deliberately left unset here - see vlan.md's Check
+# Mode section. status/execution_mode/verification already fully describe
+# a predicted change; no existing outcome value fits one without
+# implying a real mutation that did not happen.
+- name: "Vlan: report predicted change in check mode without mutating the
+    device"
+  ansible.builtin.set_fact:
+    vlan_verification: not_attempted
+  when:
+    - vlan_convergence_required
+    - ansible_check_mode
+
+# ---------------------------------------------------------------------------
+# Result
+# ---------------------------------------------------------------------------
+
+- name: "Vlan: build base capability_result"
+  ansible.builtin.set_fact:
+    capability_result:
+      host: "{{ inventory_hostname }}"
+      capability: vlan_management
+      status: "{{ 'changed' if vlan_changed else 'ok' }}"
+      execution_mode: "{{ 'check' if ansible_check_mode else 'apply' }}"
+      verification: "{{ vlan_verification }}"
+      timestamp: "{{ now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ') }}"
+      warnings: "{{ vlan_warnings | default([]) }}"
+      errors: []
+      requested_action: "{{ vlan_action }}"
+      previous_state: "{{ vlan_previous_state }}"
+
+- name: "Vlan: add outcome to capability_result when determined"
+  ansible.builtin.set_fact:
+    capability_result: >-
+      {{
+        capability_result
+        | combine({'outcome': vlan_final_outcome})
+      }}
+  when: vlan_final_outcome is defined
+
+- name: "Vlan: add resulting_state when post-change verification occurred"
+  ansible.builtin.set_fact:
+    capability_result: >-
+      {{
+        capability_result
+        | combine({'resulting_state': vlan_resulting | default({}, true)})
+      }}
+  when: vlan_resulting is defined

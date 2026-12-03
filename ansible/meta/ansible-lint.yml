@@ -1,0 +1,50 @@
+---
+
+# Ansible-lint configuration file
+# This file should be placed in /meta/ansible-lint.yml folder or role.
+
+# Define the rules to enable
+
+enable_list:
+    - yaml
+    - playbook-extensions
+    - role_name
+    - task_name
+    - variable_name
+    # - become-priveleged
+
+
+skip_list:
+    - "403"
+    - "204"
+    - galaxy[no-runtime]
+
+
+warn_list:
+    - name[play]
+    - role-name
+    - yaml[new-line-at-end-of-file]
+
+
+var_naming_pattern: "^[a-zA-Z_][a-zA-Z0-9_]*$"
+
+
+offline: true
+
+
+# List of additional kind: pattern to be added at the top of the default
+# match list, first match determines the file kind.
+kinds:
+    - playbook: "../**/**.{yml, yaml}"
+    - tasks: "../**/tasks/*/*.yml"
+    - vars: "../**/vars/*/*/.yml"
+    - vars: "../group_vars/*/*.yml"
+    - vars: "../host_vars/*/*/.yml"
+    - meta: "../**/meta/main.yml"
+
+
+# Define the paths to exclude from linting
+exclude_paths:
+    - "../meta/"
+    - "../handlers/"
+    - ".*.yml"

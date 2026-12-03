@@ -1,0 +1,9 @@
+# Real switch login (plain text). Copy vault.yml.example to vault.yml and fill it in.
+ansible/inventory/group_vars/cisco_switches/vault.yml
+
+# Ansible runtime files
+*.retry
+ansible/.ansible/
+
+# Local Claude settings are per machine
+.claude/settings.local.json

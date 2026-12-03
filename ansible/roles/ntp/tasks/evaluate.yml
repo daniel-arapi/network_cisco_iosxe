@@ -1,0 +1,53 @@
+---
+# net_iosxe/ntp: evaluate current state against requested intent.
+#
+# Read-only. Sets ntp_cmp (via compare.yml), ntp_blocked_reasons and
+# ntp_outcome:
+#   blocked               a known condition prevents safe convergence
+#   compliant             managed state already matches
+#   provisioning_required no managed NTP configuration exists yet
+#   remediation_required  managed state exists but differs
+#
+# 'configure' and 'verify' evaluate the same desired state.
+
+- name: "Ntp: compare current state with requested intent"
+  ansible.builtin.include_tasks: compare.yml
+  vars:
+    ntp_cmp_state: "{{ ntp_current }}"
+
+- name: "Ntp: collect reasons that block convergence"
+  ansible.builtin.set_fact:
+    ntp_blocked_reasons: >-
+      {{
+        [
+          (
+            'ntp_source_interface ' ~ ntp_source_interface
+            ~ ' does not exist or has no IPv4 address on this device.'
+            if not ntp_current.source_interface_usable else none
+          ),
+          (
+            'NTP key ID ' ~ ntp_key_id ~ ' already exists with a different '
+            'algorithm or key and is used by NTP peer(s): '
+            ~ (ntp_current.peers_using_key | join(', '))
+            ~ '. The role will not change it.'
+            if ntp_current.key.state == 'differs'
+            and ntp_current.peers_using_key | length > 0 else none
+          ),
+          (
+            'NTP server(s) ' ~ (ntp_cmp.servers_in_vrf | join(', '))
+            ~ ' are configured in a VRF. The role manages servers in the '
+            'global routing table only.'
+            if ntp_cmp.servers_in_vrf | length > 0 else none
+          )
+        ] | select | list
+      }}
+
+- name: "Ntp: set outcome"
+  ansible.builtin.set_fact:
+    ntp_outcome: >-
+      {{
+        'blocked' if ntp_blocked_reasons | length > 0
+        else 'compliant' if ntp_cmp.compliant
+        else 'remediation_required' if ntp_cmp.managed_exists
+        else 'provisioning_required'
+      }}

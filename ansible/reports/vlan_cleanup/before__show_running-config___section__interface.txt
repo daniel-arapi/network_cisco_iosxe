@@ -1,0 +1,54 @@
+SW-IOL-L2-01 | SUCCESS => {
+    "changed": false,
+    "stdout": [
+        "interface Ethernet0/0\n description MANAGEMENT\n no switchport\n vrf forwarding Mgmt-intf\n ip address 172.20.20.101 255.255.255.0\ninterface Ethernet0/1\n description SW-IOL-L2-02\n switchport trunk encapsulation dot1q\n switchport mode trunk\ninterface Ethernet0/2\ninterface Ethernet0/3\n description SRV-INFRA-01\n switchport trunk encapsulation dot1q\n switchport trunk allowed vlan 900\n switchport mode trunk\ninterface Vlan900\n ip address 10.10.90.1 255.255.255.0"
+    ],
+    "stdout_lines": [
+        [
+            "interface Ethernet0/0",
+            " description MANAGEMENT",
+            " no switchport",
+            " vrf forwarding Mgmt-intf",
+            " ip address 172.20.20.101 255.255.255.0",
+            "interface Ethernet0/1",
+            " description SW-IOL-L2-02",
+            " switchport trunk encapsulation dot1q",
+            " switchport mode trunk",
+            "interface Ethernet0/2",
+            "interface Ethernet0/3",
+            " description SRV-INFRA-01",
+            " switchport trunk encapsulation dot1q",
+            " switchport trunk allowed vlan 900",
+            " switchport mode trunk",
+            "interface Vlan900",
+            " ip address 10.10.90.1 255.255.255.0"
+        ]
+    ]
+}
+SW-IOL-L2-02 | SUCCESS => {
+    "changed": false,
+    "stdout": [
+        "interface Ethernet0/0\n description MANAGEMENT\n no switchport\n vrf forwarding Mgmt-intf\n ip address 172.20.20.102 255.255.255.0\ninterface Ethernet0/1\n description SW-IOL-L2-01\n switchport trunk encapsulation dot1q\n switchport mode trunk\ninterface Ethernet0/2\ninterface Ethernet0/3\n description SRV-INFRA-01\n switchport trunk encapsulation dot1q\n switchport trunk allowed vlan 901\n switchport mode trunk\ninterface Vlan901\n ip address 10.10.91.2 255.255.255.0"
+    ],
+    "stdout_lines": [
+        [
+            "interface Ethernet0/0",
+            " description MANAGEMENT",
+            " no switchport",
+            " vrf forwarding Mgmt-intf",
+            " ip address 172.20.20.102 255.255.255.0",
+            "interface Ethernet0/1",
+            " description SW-IOL-L2-01",
+            " switchport trunk encapsulation dot1q",
+            " switchport mode trunk",
+            "interface Ethernet0/2",
+            "interface Ethernet0/3",
+            " description SRV-INFRA-01",
+            " switchport trunk encapsulation dot1q",
+            " switchport trunk allowed vlan 901",
+            " switchport mode trunk",
+            "interface Vlan901",
+            " ip address 10.10.91.2 255.255.255.0"
+        ]
+    ]
+}

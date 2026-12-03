@@ -1,0 +1,6 @@
+---
+# Scenario: the named interface does not exist on the switch. Check mode.
+# Expected: both hosts fail with "Ethernet0/9 (missing)". No change.
+trunk_interfaces:
+  - Ethernet0/9
+excluded_vlan_ids: []

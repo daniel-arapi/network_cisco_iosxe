@@ -1,0 +1,6 @@
+---
+# Scenario: excluded ID out of range. Expected: fails in validation.
+trunk_interfaces:
+  - Ethernet0/3
+excluded_vlan_ids:
+  - 5000

@@ -1,0 +1,22 @@
+---
+# net_iosxe/vlan_cleanup: remove VLANs from the allowed list of each named
+# trunk that has removals. Only the allowed-VLAN list changes: the full
+# gathered interface entry is passed back with the new list, so state:
+# replaced has nothing else to alter. No VLAN is deleted from the database.
+# The apply is never retried.
+
+- name: "Vlan cleanup: replace the allowed list on each trunk with removals"
+  cisco.ios.ios_l2_interfaces:
+    config:
+      - >-
+        {{ (vlan_cleanup_l2_result.gathered
+            | selectattr('name', 'equalto', item.interface) | list | first)
+           | combine({'trunk': (
+               (vlan_cleanup_l2_result.gathered
+                | selectattr('name', 'equalto', item.interface) | list | first).trunk
+               | combine({'allowed_vlans': item.new_allowed}))}) }}
+    state: replaced
+  loop: "{{ vlan_cleanup_work }}"
+  loop_control:
+    label: "{{ item.interface }}: remove {{ item.remove }}"
+  register: vlan_cleanup_apply_result

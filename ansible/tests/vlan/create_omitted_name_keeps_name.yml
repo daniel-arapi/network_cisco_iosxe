@@ -1,0 +1,6 @@
+---
+# Scenario: create for a VLAN that exists, with no vlan_name given.
+# Precondition: VLAN 113 exists with name KEEPME.
+# Expected: no change (ok, compliant) and the name is still KEEPME.
+vlan_id: 113
+vlan_action: create

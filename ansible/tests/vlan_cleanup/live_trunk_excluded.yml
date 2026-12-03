@@ -1,0 +1,8 @@
+---
+# Scenario: the live NTP trunk, with its own VLAN excluded.
+# Expected: nothing to remove, changed=0. Read-only, safe on the live lab.
+trunk_interfaces:
+  - Ethernet0/3
+excluded_vlan_ids:
+  - 900
+  - 901

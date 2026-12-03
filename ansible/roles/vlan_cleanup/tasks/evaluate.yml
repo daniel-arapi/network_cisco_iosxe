@@ -1,0 +1,65 @@
+---
+# net_iosxe/vlan_cleanup: decide, per named trunk, which VLANs can leave the
+# allowed-VLAN list.
+#
+# A VLAN is in use when a port references it:
+#   - an access port on any interface (mode not explicitly trunk)
+#   - an SVI (interface VlanN). This goes beyond "no ports assigned" to avoid
+#     removing a routed VLAN from a trunk.
+# A named trunk's own native VLAN is also kept.
+# Protected IDs and excluded_vlan_ids are never removed.
+# Voice VLANs are future scope and are not checked.
+
+- name: "Vlan cleanup: collect access and SVI VLAN IDs"
+  ansible.builtin.set_fact:
+    vlan_cleanup_access_ids: >-
+      {{ (vlan_cleanup_l2_result.gathered
+          | selectattr('access', 'defined')
+          | selectattr('access.vlan', 'defined')
+          | selectattr('mode', 'defined')
+          | rejectattr('mode', 'equalto', 'trunk')
+          | map(attribute='access.vlan') | map('int') | list)
+         + (vlan_cleanup_l2_result.gathered
+          | selectattr('access', 'defined')
+          | selectattr('access.vlan', 'defined')
+          | selectattr('mode', 'undefined')
+          | map(attribute='access.vlan') | map('int') | list) }}
+    vlan_cleanup_svi_ids: >-
+      {{ vlan_cleanup_interfaces_result.gathered
+         | map(attribute='name')
+         | select('match', '^Vlan[0-9]+$')
+         | map('regex_replace', '^Vlan', '') | map('int') | list }}
+
+- name: "Vlan cleanup: build in-use and protected ID sets"
+  ansible.builtin.set_fact:
+    vlan_cleanup_in_use_ids: >-
+      {{ (vlan_cleanup_access_ids + vlan_cleanup_svi_ids)
+         | unique | sort | list }}
+    vlan_cleanup_protected_all_ids: >-
+      {{ (vlan_cleanup_reserved_ids + excluded_vlan_ids) | unique | sort | list }}
+
+- name: "Vlan cleanup: evaluate each named trunk"
+  ansible.builtin.set_fact:
+    vlan_cleanup_plan: []
+
+- name: "Vlan cleanup: evaluate trunk interface"
+  ansible.builtin.include_tasks: evaluate_interface.yml
+  loop: "{{ trunk_interfaces }}"
+  loop_control:
+    loop_var: vlan_cleanup_iface
+
+- name: "Vlan cleanup: split the plan into work and problems"
+  ansible.builtin.set_fact:
+    vlan_cleanup_work: >-
+      {{ vlan_cleanup_plan
+         | selectattr('status', 'equalto', 'ok')
+         | selectattr('remove') | list }}
+    vlan_cleanup_problems: >-
+      {{ vlan_cleanup_plan
+         | rejectattr('status', 'in', ['ok', 'no_explicit_list']) | list }}
+
+- name: "Vlan cleanup: set outcome"
+  ansible.builtin.set_fact:
+    vlan_cleanup_outcome: >-
+      {{ 'removal_required' if vlan_cleanup_work | length > 0
+         else 'compliant' }}

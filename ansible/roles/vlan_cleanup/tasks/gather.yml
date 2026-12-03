@@ -1,0 +1,35 @@
+---
+# net_iosxe/vlan_cleanup: gather the state needed to decide what is unused.
+# Read-only commands and modules only, so this also runs in check mode.
+# Reads retry up to twice. The apply step never retries.
+
+- name: "Vlan cleanup: read the privilege level"
+  cisco.ios.ios_command:
+    commands: show privilege
+  register: vlan_cleanup_privilege_result
+  until: vlan_cleanup_privilege_result is succeeded
+  retries: 2
+  delay: 10
+
+- name: "Vlan cleanup: fail the host without privilege level 15"
+  ansible.builtin.fail:
+    msg: >-
+      Privileged access is required (level 15). The switch reported:
+      {{ vlan_cleanup_privilege_result.stdout[0] }}. No change was made.
+  when: vlan_cleanup_privilege_result.stdout[0] is not search('level is 15')
+
+- name: "Vlan cleanup: gather Layer 2 interface configuration"
+  cisco.ios.ios_l2_interfaces:
+    state: gathered
+  register: vlan_cleanup_l2_result
+  until: vlan_cleanup_l2_result is succeeded
+  retries: 2
+  delay: 10
+
+- name: "Vlan cleanup: gather interfaces (for SVIs)"
+  cisco.ios.ios_interfaces:
+    state: gathered
+  register: vlan_cleanup_interfaces_result
+  until: vlan_cleanup_interfaces_result is succeeded
+  retries: 2
+  delay: 10

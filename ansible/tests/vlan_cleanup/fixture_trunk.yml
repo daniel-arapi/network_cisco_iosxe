@@ -1,0 +1,8 @@
+---
+# Scenario: fixture trunk Et0/2 after fixtures_create.yml.
+# Allowed list 910,911,912,913. 912 has an SVI. 913 is excluded.
+# Expected: 910 and 911 are removed. 912 and 913 stay.
+trunk_interfaces:
+  - Ethernet0/2
+excluded_vlan_ids:
+  - 913

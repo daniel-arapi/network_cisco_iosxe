@@ -1,0 +1,60 @@
+---
+# net_iosxe/ntp: compare a sanitized NTP state against the requested intent.
+#
+# Input:  ntp_cmp_state (an ntp_snapshot-shaped mapping).
+# Output: ntp_cmp. Read-only; shared by evaluate.yml and verify.yml.
+#
+# The server list is authoritative: a server that is not in ntp_servers
+# counts as drift and is removed by apply.yml. Everything else outside the
+# role's ownership (peers, other keys, access groups) is ignored.
+
+- name: "Ntp: compare state with requested intent"
+  ansible.builtin.set_fact:
+    ntp_cmp:
+      auth_ok: "{{ ntp_cmp_state.authenticate }}"
+      key_ok: "{{ ntp_cmp_state.key.state == 'match' }}"
+      trusted_ok: "{{ ntp_cmp_state.trusted }}"
+      source_ok: >-
+        {{ (ntp_cmp_state.source | default('', true) | lower)
+        == (ntp_source_interface | lower) }}
+      servers_missing: >-
+        {{
+          ntp_servers | difference(
+            ntp_cmp_state.servers
+            | selectattr('server', 'in', ntp_servers)
+            | selectattr('key_id', 'defined')
+            | selectattr('key_id', 'equalto', ntp_key_id)
+            | rejectattr('vrf', 'defined')
+            | map(attribute='server') | list
+          )
+        }}
+      servers_extra: >-
+        {{ ntp_cmp_state.servers
+        | rejectattr('server', 'in', ntp_servers) | list }}
+      servers_in_vrf: >-
+        {{
+          ntp_cmp_state.servers
+          | selectattr('server', 'in', ntp_servers)
+          | selectattr('vrf', 'defined')
+          | map(attribute='server') | list
+        }}
+      managed_exists: >-
+        {{
+          ntp_cmp_state.key.state != 'absent'
+          or (ntp_cmp_state.servers
+              | selectattr('server', 'in', ntp_servers) | list | length > 0)
+        }}
+
+- name: "Ntp: record whether the state is compliant"
+  ansible.builtin.set_fact:
+    ntp_cmp: >-
+      {{
+        ntp_cmp | combine({
+          'compliant':
+            ntp_cmp.auth_ok and ntp_cmp.key_ok and ntp_cmp.trusted_ok
+            and ntp_cmp.source_ok
+            and ntp_cmp.servers_missing | length == 0
+            and ntp_cmp.servers_extra | length == 0
+            and ntp_cmp.servers_in_vrf | length == 0
+        })
+      }}

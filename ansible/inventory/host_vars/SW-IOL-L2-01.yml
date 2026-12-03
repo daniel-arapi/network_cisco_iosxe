@@ -1,0 +1,6 @@
+---
+# Lab NTP values for SW-IOL-L2-01. Used by the fixtures in tests/ntp/.
+# See the vault note "NTP Lab Setup". No secrets belong in this file.
+ntp_lab_server: 10.10.90.10
+ntp_lab_source: Vlan900
+ntp_lab_server_2: 10.10.90.11

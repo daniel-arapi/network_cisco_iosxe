@@ -1,0 +1,39 @@
+---
+# net_iosxe/vlan_cleanup: verify one changed trunk (loop var:
+# vlan_cleanup_item). Appends to vlan_cleanup_verify_failures.
+
+- name: "Vlan cleanup: find the before and after entries"
+  ansible.builtin.set_fact:
+    vlan_cleanup_before: >-
+      {{ vlan_cleanup_l2_result.gathered
+         | selectattr('name', 'equalto', vlan_cleanup_item.interface)
+         | list | first }}
+    vlan_cleanup_after: >-
+      {{ vlan_cleanup_reverify_result.gathered
+         | selectattr('name', 'equalto', vlan_cleanup_item.interface)
+         | list | first | default({}) }}
+
+- name: "Vlan cleanup: expand the allowed list after apply"
+  ansible.builtin.include_tasks: parse_allowed.yml
+  vars:
+    vlan_cleanup_parse_input: >-
+      {{ (vlan_cleanup_after.trunk | default({})).allowed_vlans | default([]) }}
+
+- name: "Vlan cleanup: compare allowed list and the rest of the entry"
+  ansible.builtin.set_fact:
+    vlan_cleanup_verify_failures: >-
+      {{ vlan_cleanup_verify_failures
+         + ([vlan_cleanup_item.interface ~ ': allowed list is '
+             ~ (vlan_cleanup_parsed_ids | string) ~ ', expected '
+             ~ (vlan_cleanup_item.keep | string)]
+            if vlan_cleanup_parsed_ids != vlan_cleanup_item.keep else [])
+         + ([vlan_cleanup_item.interface ~ ': settings other than the allowed list changed']
+            if (vlan_cleanup_before
+                | combine({'trunk': (vlan_cleanup_before.trunk | default({}))
+                           | dict2items | rejectattr('key', 'equalto', 'allowed_vlans')
+                           | list | items2dict}))
+               != (vlan_cleanup_after
+                   | combine({'trunk': (vlan_cleanup_after.trunk | default({}))
+                              | dict2items | rejectattr('key', 'equalto', 'allowed_vlans')
+                              | list | items2dict}))
+            else []) }}

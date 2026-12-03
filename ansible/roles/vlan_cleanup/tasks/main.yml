@@ -1,0 +1,105 @@
+---
+# net_iosxe/vlan_cleanup: entry point.
+#
+# Lifecycle: validate -> gather -> evaluate -> apply (only when a named trunk
+# has removable VLANs) -> verify and audit (real runs only) -> build
+# capability_result -> fail the host if any named interface was refused.
+#
+# A refused interface (missing, not a trunk, unparseable list, or a removal
+# that would empty the list) does not stop the other interfaces on the host.
+# The host fails after they are done.
+# Check mode: apply runs so the module predicts the change; verify and audit
+# are skipped.
+
+- name: "Vlan cleanup: validate input"
+  ansible.builtin.include_tasks: validate.yml
+
+- name: "Vlan cleanup: gather current state"
+  ansible.builtin.include_tasks: gather.yml
+
+- name: "Vlan cleanup: evaluate named trunks"
+  ansible.builtin.include_tasks: evaluate.yml
+
+- name: "Vlan cleanup: apply removal"
+  ansible.builtin.include_tasks: apply.yml
+  when: vlan_cleanup_outcome == 'removal_required'
+
+- name: "Vlan cleanup: default verification and changed status"
+  ansible.builtin.set_fact:
+    vlan_cleanup_verification: "{{ 'passed' if vlan_cleanup_outcome == 'compliant' else 'not_attempted' }}"
+    vlan_cleanup_changed: >-
+      {{ vlan_cleanup_outcome == 'removal_required'
+         and (vlan_cleanup_apply_result.changed | default(false)) }}
+
+- name: "Vlan cleanup: show the planned device commands in check mode"
+  ansible.builtin.debug:
+    msg: >-
+      {{ vlan_cleanup_apply_result.results
+         | map(attribute='commands', default=[]) | list }}
+  when:
+    - ansible_check_mode
+    - vlan_cleanup_outcome == 'removal_required'
+
+- name: "Vlan cleanup: verify resulting state"
+  ansible.builtin.include_tasks: verify.yml
+  when:
+    - vlan_cleanup_outcome == 'removal_required'
+    - not ansible_check_mode
+
+- name: "Vlan cleanup: write audit lines"
+  ansible.builtin.include_tasks: audit.yml
+  when:
+    - vlan_cleanup_outcome == 'removal_required'
+    - not ansible_check_mode
+
+- name: "Vlan cleanup: record final outcome"
+  ansible.builtin.set_fact:
+    vlan_cleanup_final_outcome: >-
+      {{ 'compliant' if vlan_cleanup_outcome == 'compliant'
+         else ('unverified' if vlan_cleanup_indeterminate | default(false)
+               else 'removed') }}
+  when: not (ansible_check_mode and vlan_cleanup_outcome == 'removal_required')
+
+- name: "Vlan cleanup: build capability_result"
+  ansible.builtin.set_fact:
+    capability_result:
+      host: "{{ inventory_hostname }}"
+      capability: vlan_cleanup
+      status: "{{ 'changed' if vlan_cleanup_changed else 'ok' }}"
+      execution_mode: "{{ 'check' if ansible_check_mode else 'apply' }}"
+      verification: "{{ vlan_cleanup_verification }}"
+      timestamp: "{{ now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ') }}"
+      warnings: "{{ vlan_cleanup_plan | selectattr('status', 'equalto', 'no_explicit_list')
+                    | map(attribute='interface')
+                    | map('regex_replace', '^(.*)$', '\\1: default allow-all list, nothing removed')
+                    | list }}"
+      errors: "{{ vlan_cleanup_problems
+                  | map(attribute='interface') | list }}"
+      requested_action: cleanup
+      previous_state:
+        interfaces: "{{ vlan_cleanup_plan }}"
+
+- name: "Vlan cleanup: add outcome when determined"
+  ansible.builtin.set_fact:
+    capability_result: "{{ capability_result | combine({'outcome': vlan_cleanup_final_outcome}) }}"
+  when: vlan_cleanup_final_outcome is defined
+
+- name: "Vlan cleanup: add resulting_state after a real verification"
+  ansible.builtin.set_fact:
+    capability_result: >-
+      {{ capability_result | combine({'resulting_state': {
+           'interfaces': vlan_cleanup_resulting,
+           'removed': vlan_cleanup_work
+                      | map(attribute='remove') | flatten | unique | sort | list}}) }}
+  when: vlan_cleanup_resulting is defined
+
+- name: "Vlan cleanup: fail the host when a named interface was refused"
+  ansible.builtin.fail:
+    msg: >-
+      Refused interface(s) on {{ inventory_hostname }}:
+      {% for p in vlan_cleanup_problems %}
+      {{ p.interface }} ({{ p.status }}){{ '; ' if not loop.last else '' }}
+      {% endfor %}
+      The other named interfaces were processed. See
+      docs/vlan_cleanup/scope.md.
+  when: vlan_cleanup_problems | length > 0

@@ -1,0 +1,8 @@
+---
+# Scenario: allowed list with a range and a single ID.
+# Precondition: fixtures_range.yml (Et0/2 allows 930-940,945).
+# Expected: 935 is kept (excluded). 930-934, 936-940 and 945 are removed.
+trunk_interfaces:
+  - Ethernet0/2
+excluded_vlan_ids:
+  - 935

@@ -1,0 +1,21 @@
+# Netplan files created on SRV-INFRA-01 on 2026-11-06 for DNS and the two NTP VLAN interfaces.
+# Both files are mode 0600. The management file 60-management.yaml is not part of this change.
+
+# --- /etc/netplan/61-dns.yaml ---
+network:
+  version: 2
+  ethernets:
+    ens2:
+      nameservers:
+        addresses:
+          - 208.67.222.222
+
+# --- /etc/netplan/62-ntp-vlans.yaml ---
+# network:
+#   version: 2
+#   ethernets:
+#     ens3: {dhcp4: false}
+#     ens4: {dhcp4: false}
+#   vlans:
+#     ens3.900: {id: 900, link: ens3, addresses: [10.10.90.10/24]}
+#     ens4.901: {id: 901, link: ens4, addresses: [10.10.91.10/24]}

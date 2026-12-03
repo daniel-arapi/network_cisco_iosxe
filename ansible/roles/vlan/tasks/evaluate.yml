@@ -1,0 +1,116 @@
+---
+# net_iosxe/vlan: evaluate current state against requested state.
+#
+# Both 'create' and 'verify' evaluate the same desired state:
+#   - The requested VLAN must exist.
+#   - If vlan_name is provided, the VLAN name must match it.
+#   - If vlan_name is omitted, the existing VLAN name is ignored and any
+#     platform-assigned name is accepted.
+#
+# This file only determines whether the requested state is already satisfied
+# or whether provisioning/remediation is required. It does not make changes.
+#
+# Action handled later:
+#   - 'create' may apply changes when required.
+#   - 'verify' reports the evaluation result without changing the device
+#
+# Cisco IOS requires VLAN names to be unique across the whole VLAN
+# database. A requested vlan_name already claimed by a different vlan_id
+# can never be achieved, so 'create' fails fast here rather than letting
+# apply.yml send a rename the device will silently reject. 'verify' does
+# not need this check - an unattainable name already differs from the
+# current name, which is correctly reported as noncompliant below
+# regardless of the reason.
+
+- name: "Vlan: find other VLANs already using the requested vlan_name"
+  ansible.builtin.set_fact:
+    vlan_name_conflicts: >-
+      {{
+        vlan_gathered_result.gathered
+        | selectattr('name', 'equalto', vlan_name | default(''))
+        | rejectattr('vlan_id', 'equalto', vlan_id)
+        | list
+      }}
+  when:
+    - vlan_action == 'create'
+    - vlan_name is defined
+
+- name: "Vlan: reject vlan_name already in use by a different vlan_id"
+  ansible.builtin.fail:
+    msg: >-
+      vlan_name '{{ vlan_name }}' is already in use by VLAN
+      {{ vlan_name_conflicts[0].vlan_id }}. VLAN names must be unique;
+      choose a different name or resolve the conflict on the device
+      before retrying.
+  when:
+    - vlan_action == 'create'
+    - vlan_name is defined
+    - vlan_name_conflicts is defined
+    - vlan_name_conflicts | length > 0
+
+- name: "Vlan: evaluate outcome when VLAN does not exist and is desired present"
+  ansible.builtin.set_fact:
+    vlan_outcome: provisioning_required
+  when:
+    - vlan_current is none
+    - vlan_action in ['create', 'verify']
+
+- name: "Vlan: evaluate outcome when VLAN does not exist and deletion was
+    requested"
+  ansible.builtin.set_fact:
+    vlan_outcome: compliant
+  when:
+    - vlan_current is none
+    - vlan_action == 'delete'
+
+- name: "Vlan: evaluate outcome when VLAN exists and name is unmanaged"
+  ansible.builtin.set_fact:
+    vlan_outcome: compliant
+  when:
+    - vlan_current is not none
+    - vlan_action != 'delete'
+    - vlan_name is not defined
+
+- name: "Vlan: evaluate outcome when VLAN exists and name matches"
+  ansible.builtin.set_fact:
+    vlan_outcome: compliant
+  when:
+    - vlan_current is not none
+    - vlan_action != 'delete'
+    - vlan_name is defined
+    - vlan_current.name == vlan_name
+
+- name: "Vlan: evaluate outcome when VLAN exists and name differs"
+  ansible.builtin.set_fact:
+    vlan_outcome: remediation_required
+  when:
+    - vlan_current is not none
+    - vlan_action != 'delete'
+    - vlan_name is defined
+    - vlan_current.name != vlan_name
+
+# ---------------------------------------------------------------------------
+# Deletion safety
+# ---------------------------------------------------------------------------
+#
+# gather_dependencies.yml has already populated vlan_dependency_found and
+# vlan_dependency_interface_names when this branch is reached (main.yml
+# includes it only for vlan_action == 'delete' and vlan_current is not none).
+
+- name: "Vlan: evaluate outcome when VLAN exists, deletion requested, no
+    dependency found"
+  ansible.builtin.set_fact:
+    vlan_outcome: removal_required
+  when:
+    - vlan_current is not none
+    - vlan_action == 'delete'
+    - not vlan_dependency_found
+
+- name: "Vlan: evaluate outcome when VLAN exists, deletion requested, dependency
+    found"
+  ansible.builtin.set_fact:
+    vlan_outcome: blocked
+  when:
+    - vlan_current is not none
+    - vlan_action == 'delete'
+    - vlan_dependency_found

@@ -1,0 +1,8 @@
+---
+# Scenario: create a VLAN with a name already used by a different VLAN.
+# Precondition: VLAN 121 exists with name FINANCE. VLAN 132 does not exist.
+# Expected: rejected before any change (Ansible result failed). The message
+# says vlan_name 'FINANCE' is already in use by VLAN 121.
+vlan_id: 132
+vlan_name: FINANCE
+vlan_action: create

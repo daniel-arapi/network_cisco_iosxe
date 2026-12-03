@@ -1,0 +1,6 @@
+---
+# Scenario: a named interface that is not a trunk. Check mode only.
+# Expected: that host fails (not_trunk), no change.
+trunk_interfaces:
+  - Ethernet0/0
+excluded_vlan_ids: []

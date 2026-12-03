@@ -1,0 +1,14 @@
+---
+- name: NTP management
+  hosts: cisco_switches
+  gather_facts: false
+
+  roles:
+    - ntp
+    # Must follow ntp: it validates the capability_result fact ntp sets.
+    - result_contract
+
+  post_tasks:
+    - name: "Ntp: expose capability_result"
+      ansible.builtin.debug:
+        var: capability_result

@@ -1,0 +1,94 @@
+---
+# net_iosxe/ntp: apply the changes required for convergence.
+#
+# Used only for ntp_action == 'configure' after evaluation found drift.
+# Nothing in this file is retried: the role never repeats a mutation whose
+# result is unknown.
+#
+# ios_ntp_global (state: merged) adds or fixes only what the comparison
+# found missing. The config is built from ntp_cmp, so a compliant item is
+# never re-sent, which keeps the module idempotent and keeps the key out
+# of the request when it already matches. 'merged' never removes anything.
+#
+# Servers outside ntp_servers are removed with targeted 'no ntp server'
+# lines through ios_config. ios_ntp_global has no state that removes only
+# some servers: 'replaced' and 'overridden' also delete peers, access
+# groups and other keys, which the role does not own.
+
+- name: "Ntp: confirm privilege level 15 before changing configuration"
+  cisco.ios.ios_command:
+    commands:
+      - show privilege
+  register: ntp_privilege_result
+
+- name: "Ntp: reject insufficient privilege"
+  ansible.builtin.fail:
+    msg: >-
+      Privilege level 15 is required to configure NTP;
+      device reported: {{ ntp_privilege_result.stdout[0] }}
+  when: "'level is 15' not in ntp_privilege_result.stdout[0]"
+
+- name: "Ntp: start with an empty module config"
+  ansible.builtin.set_fact:
+    ntp_apply_config: {}
+    ntp_apply_servers: []
+    ntp_remove_lines: []
+
+- name: "Ntp: add servers that are missing or use another key"
+  ansible.builtin.set_fact:
+    ntp_apply_servers: >-
+      {{ ntp_apply_servers
+      + [{'server': item, 'key_id': ntp_key_id}] }}
+  loop: "{{ ntp_cmp.servers_missing }}"
+
+- name: "Ntp: build the module config from the comparison"
+  ansible.builtin.set_fact:
+    ntp_apply_config: >-
+      {{
+        {}
+        | combine({'authenticate': true} if not ntp_cmp.auth_ok else {})
+        | combine(
+            {'authentication_keys': [{
+              'id': ntp_key_id,
+              'algorithm': ntp_auth_algorithm,
+              'key': ntp_auth_key,
+              'encryption': 7
+            }]} if not ntp_cmp.key_ok else {}
+          )
+        | combine(
+            {'trusted_keys': [{'range_start': ntp_key_id}]}
+            if not ntp_cmp.trusted_ok else {}
+          )
+        | combine(
+            {'source': ntp_source_interface}
+            if not ntp_cmp.source_ok else {}
+          )
+        | combine(
+            {'servers': ntp_apply_servers}
+            if ntp_apply_servers | length > 0 else {}
+          )
+      }}
+  no_log: true
+
+- name: "Ntp: add or correct managed NTP configuration"
+  cisco.ios.ios_ntp_global:
+    config: "{{ ntp_apply_config }}"
+    state: merged
+  register: ntp_apply_global_result
+  when: ntp_apply_config | length > 0
+  no_log: true
+
+- name: "Ntp: build removal lines for servers outside ntp_servers"
+  ansible.builtin.set_fact:
+    ntp_remove_lines: >-
+      {{ ntp_remove_lines
+      + ['no ntp server '
+         ~ (('vrf ' ~ item.vrf ~ ' ') if item.vrf is defined else '')
+         ~ item.server] }}
+  loop: "{{ ntp_cmp.servers_extra }}"
+
+- name: "Ntp: remove servers outside ntp_servers"
+  cisco.ios.ios_config:
+    lines: "{{ ntp_remove_lines }}"
+  register: ntp_apply_remove_result
+  when: ntp_remove_lines | length > 0

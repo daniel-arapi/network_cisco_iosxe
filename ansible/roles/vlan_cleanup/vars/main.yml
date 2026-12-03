@@ -1,0 +1,11 @@
+---
+# Protected VLAN IDs. The role never removes them. These live in vars/, not
+# defaults/, so a caller cannot override them with -e.
+vlan_cleanup_reserved_ids:
+  - 0      # Reserved, not configurable.
+  - 1      # Protected default VLAN.
+  - 1002   # Cisco-reserved legacy VLAN.
+  - 1003   # Cisco-reserved legacy VLAN.
+  - 1004   # Cisco-reserved legacy VLAN.
+  - 1005   # Cisco-reserved legacy VLAN.
+  - 4095   # Reserved, not configurable.

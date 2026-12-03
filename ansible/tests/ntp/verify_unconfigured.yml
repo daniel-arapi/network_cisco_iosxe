@@ -1,0 +1,20 @@
+---
+# Scenario: verify a switch that has no NTP configuration.
+#
+# Precondition: no NTP configuration on the switch.
+# ntp_auth_key comes from the git-ignored vault.yml (vault_ntp_auth_key).
+#
+# Run: -l SW-IOL-L2-02 --extra-vars @verify_unconfigured.yml
+#
+# Expected behavior:
+#   - No configuration change. status: ok.
+#   - verification: failed, outcome: noncompliant.
+#   - A warning says the clock is not synchronized.
+
+ntp_action: verify
+ntp_servers:
+  - "{{ ntp_lab_server }}"
+ntp_key_id: 1
+ntp_auth_algorithm: md5
+ntp_auth_key: "{{ vault_ntp_auth_key }}"
+ntp_source_interface: "{{ ntp_lab_source }}"

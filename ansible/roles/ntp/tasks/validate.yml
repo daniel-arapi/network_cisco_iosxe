@@ -1,0 +1,77 @@
+---
+# net_iosxe/ntp: input validation.
+#
+# argument_specs.yml already enforces required fields, types and the
+# ntp_action choice list. This file validates what argument_specs cannot
+# express: server list rules, ranges, the algorithm allow-list and formats.
+# No device state is gathered or contacted here.
+
+- name: "Ntp: reject missing or empty ntp_servers"
+  ansible.builtin.fail:
+    msg: ntp_servers variable is required
+  when: ntp_servers is not defined or ntp_servers | length == 0
+
+- name: "Ntp: reject ntp_servers that is not a list"
+  ansible.builtin.fail:
+    msg: >-
+      ntp_servers must be a list of IPv4 addresses;
+      got {{ 'a string' if ntp_servers is string
+      else ntp_servers | type_debug }}.
+  when: ntp_servers is string or ntp_servers is not sequence
+
+- name: "Ntp: reject malformed NTP server address"
+  ansible.builtin.fail:
+    msg: "Invalid NTP server address: {{ item }}"
+  loop: "{{ ntp_servers }}"
+  when: >-
+    (item | string) is not regex(
+    '^(' ~ ntp_ipv4_octet ~ '\\.){3}' ~ ntp_ipv4_octet ~ '$')
+
+- name: "Ntp: reject duplicate NTP server addresses"
+  ansible.builtin.fail:
+    msg: >-
+      ntp_servers contains duplicate addresses; list each server once.
+  when: ntp_servers | unique | length != ntp_servers | length
+
+- name: "Ntp: reject boolean ntp_key_id"
+  ansible.builtin.fail:
+    msg: ntp_key_id must be an integer, not a boolean.
+  when: ntp_key_id is boolean
+
+- name: "Ntp: reject non-integer ntp_key_id"
+  ansible.builtin.fail:
+    msg: >-
+      ntp_key_id must be an integer; got
+      {{ 'a string' if ntp_key_id is string
+      else ntp_key_id | type_debug }}
+      '{{ ntp_key_id }}'. Pass it as a number (for example in an
+      --extra-vars file), not a quoted string.
+  when: ntp_key_id is not integer
+
+- name: "Ntp: reject out-of-range ntp_key_id"
+  ansible.builtin.fail:
+    msg: >-
+      ntp_key_id must be between {{ ntp_key_id_min }} and
+      {{ ntp_key_id_max }}; got {{ ntp_key_id }}.
+  when: ntp_key_id < ntp_key_id_min or ntp_key_id > ntp_key_id_max
+
+- name: "Ntp: reject unsupported ntp_auth_algorithm"
+  ansible.builtin.fail:
+    msg: >-
+      ntp_auth_algorithm must be one of
+      {{ ntp_supported_auth_algorithms | join(', ') }};
+      got '{{ ntp_auth_algorithm }}'.
+  when: ntp_auth_algorithm not in ntp_supported_auth_algorithms
+
+- name: "Ntp: reject empty ntp_auth_key or key containing whitespace"
+  ansible.builtin.fail:
+    msg: >-
+      ntp_auth_key must be a non-empty string without whitespace.
+  when: ntp_auth_key | length == 0 or ntp_auth_key is regex('\s')
+
+- name: "Ntp: reject empty or malformed ntp_source_interface"
+  ansible.builtin.fail:
+    msg: >-
+      ntp_source_interface must be an interface name such as Vlan900 or
+      Loopback0; got '{{ ntp_source_interface }}'.
+  when: ntp_source_interface is not regex(ntp_source_interface_pattern)

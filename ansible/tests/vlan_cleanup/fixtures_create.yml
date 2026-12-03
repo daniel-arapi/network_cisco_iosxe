@@ -1,0 +1,28 @@
+---
+# Lab setup for the vlan_cleanup tests. Run only against iosxe-lab, and only
+# with approval. Changes the switch.
+# Creates VLANs 910-913, an SVI for 912, and trunk Et0/2 allowing 910-913.
+- name: Create vlan_cleanup fixtures
+  hosts: cisco_switches
+  gather_facts: false
+  tasks:
+    - name: Create fixture VLANs
+      cisco.ios.ios_config:
+        parents: "vlan {{ item.id }}"
+        lines: ["name {{ item.name }}"]
+      loop:
+        - {id: 910, name: CLEAN-A}
+        - {id: 911, name: CLEAN-B}
+        - {id: 912, name: CLEAN-SVI}
+        - {id: 913, name: CLEAN-EXCLUDED}
+    - name: Create the SVI for VLAN 912
+      cisco.ios.ios_config:
+        parents: interface Vlan912
+        lines: [no shutdown]
+    - name: Make Et0/2 a trunk allowing the fixture VLANs
+      cisco.ios.ios_config:
+        parents: interface Ethernet0/2
+        lines:
+          - switchport trunk encapsulation dot1q
+          - switchport mode trunk
+          - switchport trunk allowed vlan 910-913

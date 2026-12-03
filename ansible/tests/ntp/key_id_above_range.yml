@@ -1,0 +1,20 @@
+---
+# Scenario: ntp_key_id is above the supported range.
+#
+# Offline test: fails during validation, before any device contact.
+# The key is a fake literal because the role never reaches the device.
+#
+# Run: --extra-vars @key_id_above_range.yml
+#
+# Expected behavior:
+#   - Host fails with: ntp_key_id must be between 1 and 4294967295; got
+#     4294967296.
+#   - No configuration change; capability_result is never built.
+
+ntp_action: verify
+ntp_servers:
+  - 10.10.90.10
+ntp_auth_algorithm: md5
+ntp_auth_key: FAKE-KEY-NOT-A-SECRET
+ntp_source_interface: Vlan900
+ntp_key_id: 4294967296

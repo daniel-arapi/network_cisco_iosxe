@@ -1,0 +1,62 @@
+---
+# net_iosxe/vlan_cleanup: post-change verification (real runs only).
+# Re-gathers Layer 2 state and checks, for each changed trunk:
+#   1. the allowed list now equals the planned list;
+#   2. nothing else on the interface changed;
+# and that every other interface is identical to before.
+# If the re-gather cannot complete, the result is reported as unverified.
+
+- name: "Vlan cleanup: re-gather Layer 2 state after apply"
+  block:
+    - name: "Vlan cleanup: re-gather"
+      cisco.ios.ios_l2_interfaces:
+        state: gathered
+      register: vlan_cleanup_reverify_result
+      until: vlan_cleanup_reverify_result is succeeded
+      retries: 2
+      delay: 10
+  rescue:
+    - name: "Vlan cleanup: mark result indeterminate"
+      ansible.builtin.set_fact:
+        vlan_cleanup_verification: not_attempted
+        vlan_cleanup_indeterminate: true
+
+- name: "Vlan cleanup: check each changed trunk"
+  ansible.builtin.set_fact:
+    vlan_cleanup_verify_failures: []
+
+- name: "Vlan cleanup: compare one changed trunk"
+  ansible.builtin.include_tasks: verify_interface.yml
+  loop: "{{ vlan_cleanup_work }}"
+  loop_control:
+    loop_var: vlan_cleanup_item
+    label: "{{ vlan_cleanup_item.interface }}"
+  when: vlan_cleanup_indeterminate is not defined
+
+- name: "Vlan cleanup: compare every other interface with the before state"
+  ansible.builtin.set_fact:
+    vlan_cleanup_verify_failures: >-
+      {{ vlan_cleanup_verify_failures
+         + (['other interfaces changed'] if (
+              (vlan_cleanup_l2_result.gathered
+               | rejectattr('name', 'in', vlan_cleanup_work | map(attribute='interface') | list)
+               | list)
+              != (vlan_cleanup_reverify_result.gathered
+                  | rejectattr('name', 'in', vlan_cleanup_work | map(attribute='interface') | list)
+                  | list)) else []) }}
+  when: vlan_cleanup_indeterminate is not defined
+
+- name: "Vlan cleanup: record the verification result"
+  ansible.builtin.set_fact:
+    vlan_cleanup_verification: >-
+      {{ 'passed' if vlan_cleanup_verify_failures | length == 0 else 'failed' }}
+    vlan_cleanup_resulting: >-
+      {{ vlan_cleanup_work | map(attribute='interface') | list }}
+  when: vlan_cleanup_indeterminate is not defined
+
+- name: "Vlan cleanup: fail when the resulting state does not match intent"
+  ansible.builtin.fail:
+    msg: "Verification failed: {{ vlan_cleanup_verify_failures | join('; ') }}"
+  when:
+    - vlan_cleanup_indeterminate is not defined
+    - vlan_cleanup_verification != 'passed'

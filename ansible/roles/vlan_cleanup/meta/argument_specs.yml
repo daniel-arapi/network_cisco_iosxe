@@ -1,0 +1,24 @@
+---
+argument_specs:
+  main:
+    short_description: >-
+      Remove unused, unprotected VLANs from the allowed-VLAN list of named
+      trunk interfaces on Cisco IOS-XE switches.
+    options:
+      trunk_interfaces:
+        type: list
+        elements: str
+        required: true
+        description: >-
+          Names of the trunk interfaces to clean, as the switch reports them
+          (for example Ethernet0/3). The role touches only these interfaces.
+          A name that is missing or not a trunk fails that host.
+      excluded_vlan_ids:
+        type: list
+        elements: int
+        required: false
+        default: []
+        description: >-
+          VLAN IDs that are never removed from any named trunk. Protected IDs
+          (0, 1, 1002-1005, 4095) are always kept and need not be listed.
+          Values outside 1-4094 are rejected before any device contact.

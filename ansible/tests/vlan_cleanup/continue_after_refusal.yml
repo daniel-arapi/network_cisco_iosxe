@@ -1,0 +1,10 @@
+---
+# Scenario: one valid trunk and one missing interface in the same list.
+# Precondition: fixtures_create.yml (Et0/2 allows 910-913).
+# Expected: Ethernet0/2 is cleaned (910 and 911 removed, 912 kept by its SVI,
+# 913 excluded). Ethernet0/9 is refused as missing. The host fails at the end.
+trunk_interfaces:
+  - Ethernet0/9
+  - Ethernet0/2
+excluded_vlan_ids:
+  - 913

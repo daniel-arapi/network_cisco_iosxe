@@ -1,0 +1,7 @@
+---
+# Scenario: the live NTP trunk with nothing excluded. Check mode only.
+# Expected: nothing to remove. VLAN 900 (or 901) has an SVI, and the role
+# keeps SVI VLANs, so it is reported under kept_in_use. changed=0.
+trunk_interfaces:
+  - Ethernet0/3
+excluded_vlan_ids: []

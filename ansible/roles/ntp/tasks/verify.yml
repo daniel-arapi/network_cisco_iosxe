@@ -1,0 +1,39 @@
+---
+# net_iosxe/ntp: post-change configuration verification.
+#
+# Runs only after apply.yml changed the device. Re-gathers state and
+# compares it with the intent. A mismatch fails the host. If the re-gather
+# cannot be completed after bounded retries, a mutation may have reached
+# the device but cannot be confirmed, so the result is indeterminate
+# (outcome: unverified in main.yml) instead of a failure.
+
+- name: "Ntp: re-gather NTP state after apply, with bounded recovery"
+  block:
+    - name: "Ntp: re-gather NTP state"
+      ansible.builtin.include_tasks: gather.yml
+  rescue:
+    - name: "Ntp: mark result indeterminate after bounded recovery failed"
+      ansible.builtin.set_fact:
+        ntp_verification: not_attempted
+        ntp_indeterminate: true
+
+- name: "Ntp: compare resulting state with requested intent"
+  ansible.builtin.include_tasks: compare.yml
+  vars:
+    ntp_cmp_state: "{{ ntp_snapshot }}"
+  when: ntp_indeterminate is not defined
+
+- name: "Ntp: record resulting state"
+  ansible.builtin.set_fact:
+    ntp_resulting: "{{ ntp_snapshot }}"
+    ntp_verification: "{{ 'passed' if ntp_cmp.compliant else 'failed' }}"
+  when: ntp_indeterminate is not defined
+
+- name: "Ntp: fail when resulting state does not satisfy requested intent"
+  ansible.builtin.fail:
+    msg: >-
+      Verification failed: the resulting NTP configuration does not satisfy
+      the requested intent after applying configuration.
+  when:
+    - ntp_indeterminate is not defined
+    - ntp_verification != 'passed'

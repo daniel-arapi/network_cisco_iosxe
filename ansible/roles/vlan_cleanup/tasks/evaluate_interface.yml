@@ -1,0 +1,96 @@
+---
+# net_iosxe/vlan_cleanup: evaluate one named trunk (loop var:
+# vlan_cleanup_iface). Appends one entry to vlan_cleanup_plan.
+#
+# status values:
+#   ok                a trunk with an explicit allowed list (may have nothing
+#                     to remove)
+#   no_explicit_list  a trunk with the default allow-all list or "none";
+#                     nothing to remove
+#   missing           the switch does not report the interface
+#   not_trunk         the interface is not in mode trunk
+#   unparseable       an allowed-VLAN entry is not "N" or "N-M"
+#   would_empty       removal would leave the allowed list empty (refused,
+#                     because an empty list would mean allow all)
+
+- name: "Vlan cleanup: find the interface entry"
+  ansible.builtin.set_fact:
+    vlan_cleanup_entry: >-
+      {{ vlan_cleanup_l2_result.gathered
+         | selectattr('name', 'equalto', vlan_cleanup_iface)
+         | list | first | default({}) }}
+
+- name: "Vlan cleanup: read the allowed list and classify the interface"
+  ansible.builtin.set_fact:
+    vlan_cleanup_allowed_raw: >-
+      {{ (vlan_cleanup_entry.trunk | default({})).allowed_vlans | default([]) }}
+    vlan_cleanup_cur_ids: []
+    vlan_cleanup_remove_ids: []
+    vlan_cleanup_keep_ids: []
+    vlan_cleanup_kept_in_use_ids: []
+    vlan_cleanup_kept_protected_ids: []
+
+- name: "Vlan cleanup: set the interface status"
+  ansible.builtin.set_fact:
+    vlan_cleanup_status: >-
+      {{ 'missing' if vlan_cleanup_entry | length == 0
+         else 'not_trunk' if (vlan_cleanup_entry.mode | default('')) != 'trunk'
+         else 'no_explicit_list'
+              if (vlan_cleanup_allowed_raw | length == 0
+                  or vlan_cleanup_allowed_raw | intersect(['all', 'none']) | length > 0)
+         else 'unparseable'
+              if (vlan_cleanup_allowed_raw
+                  | reject('match', '^[0-9]+(-[0-9]+)?$') | list | length > 0)
+         else 'ok' }}
+
+- name: "Vlan cleanup: expand the allowed list"
+  ansible.builtin.include_tasks: parse_allowed.yml
+  vars:
+    vlan_cleanup_parse_input: "{{ vlan_cleanup_allowed_raw }}"
+  when: vlan_cleanup_status == 'ok'
+
+- name: "Vlan cleanup: work out removals and keeps"
+  ansible.builtin.set_fact:
+    vlan_cleanup_cur_ids: "{{ vlan_cleanup_parsed_ids }}"
+    vlan_cleanup_remove_ids: >-
+      {{ vlan_cleanup_parsed_ids
+         | difference(vlan_cleanup_in_use_ids)
+         | difference(vlan_cleanup_protected_all_ids)
+         | difference([(vlan_cleanup_entry.trunk | default({})).native_vlan | default(0) | int])
+         | sort | list }}
+    vlan_cleanup_kept_protected_ids: >-
+      {{ vlan_cleanup_parsed_ids | intersect(vlan_cleanup_protected_all_ids)
+         | sort | list }}
+    vlan_cleanup_kept_in_use_ids: >-
+      {{ vlan_cleanup_parsed_ids
+         | intersect(vlan_cleanup_in_use_ids
+                     + [(vlan_cleanup_entry.trunk | default({})).native_vlan | default(0) | int])
+         | difference(vlan_cleanup_protected_all_ids) | sort | list }}
+  when: vlan_cleanup_status == 'ok'
+
+- name: "Vlan cleanup: compute the allowed list that remains"
+  ansible.builtin.set_fact:
+    vlan_cleanup_keep_ids: >-
+      {{ vlan_cleanup_cur_ids | difference(vlan_cleanup_remove_ids)
+         | sort | list }}
+
+- name: "Vlan cleanup: refuse a removal that would empty the allowed list"
+  ansible.builtin.set_fact:
+    vlan_cleanup_status: would_empty
+  when:
+    - vlan_cleanup_status == 'ok'
+    - vlan_cleanup_remove_ids | length > 0
+    - vlan_cleanup_keep_ids | length == 0
+
+- name: "Vlan cleanup: record the plan for this interface"
+  ansible.builtin.set_fact:
+    vlan_cleanup_plan: >-
+      {{ vlan_cleanup_plan + [{
+           'interface': vlan_cleanup_iface,
+           'status': vlan_cleanup_status,
+           'allowed_before': vlan_cleanup_cur_ids,
+           'remove': vlan_cleanup_remove_ids,
+           'keep': vlan_cleanup_keep_ids,
+           'kept_in_use': vlan_cleanup_kept_in_use_ids,
+           'kept_protected': vlan_cleanup_kept_protected_ids,
+           'new_allowed': vlan_cleanup_keep_ids | map('string') | list }] }}

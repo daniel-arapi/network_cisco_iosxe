@@ -1,0 +1,22 @@
+---
+# Read-only. Saves "show vlan brief" and the interface config of every switch
+# to reports/state_<label>_<host>.txt on the controller.
+# Usage: ansible-playbook tests/capture_state.yml -e label=before
+- name: Capture device state
+  hosts: cisco_switches
+  gather_facts: false
+  tasks:
+    - name: Read device state
+      cisco.ios.ios_command:
+        commands:
+          - show vlan brief
+          - show running-config | section ^interface
+      register: capture_state_result
+
+    - name: Save device state on the controller
+      ansible.builtin.copy:
+        content: "{{ capture_state_result.stdout | join('\n\n') }}\n"
+        dest: "{{ playbook_dir }}/../reports/state_{{ label }}_{{ inventory_hostname }}.txt"
+        mode: "0644"
+      delegate_to: localhost
+      become: false

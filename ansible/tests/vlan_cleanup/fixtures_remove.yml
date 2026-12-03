@@ -1,0 +1,20 @@
+---
+# Lab teardown for the vlan_cleanup tests. Run only with approval.
+# Returns Et0/2 to its default and removes the fixture SVI and VLANs.
+- name: Remove vlan_cleanup fixtures
+  hosts: cisco_switches
+  gather_facts: false
+  tasks:
+    - name: Reset Et0/2
+      cisco.ios.ios_config:
+        parents: interface Ethernet0/2
+        lines:
+          - no switchport trunk allowed vlan
+          - no switchport mode trunk
+          - no switchport trunk encapsulation
+    - name: Remove the fixture SVI
+      cisco.ios.ios_config:
+        lines: [no interface Vlan912]
+    - name: Remove the fixture VLANs
+      cisco.ios.ios_config:
+        lines: ["no vlan 910-913"]

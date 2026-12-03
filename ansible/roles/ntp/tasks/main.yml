@@ -1,0 +1,195 @@
+---
+# net_iosxe/ntp: role entry point.
+#
+# Lifecycle: validate -> gather -> evaluate -> apply (configure only, when
+# required) -> verify configuration (real changes only) -> check
+# synchronization (report only) -> build capability_result.
+#
+# This role produces capability_result but does not validate it against the
+# result_contract contract. Cross-role composition belongs to the calling
+# playbook.
+
+- name: "Ntp: validate input"
+  ansible.builtin.include_tasks: validate.yml
+
+- name: "Ntp: gather current state"
+  ansible.builtin.include_tasks: gather.yml
+
+- name: "Ntp: record current state"
+  ansible.builtin.set_fact:
+    ntp_current: "{{ ntp_snapshot }}"
+
+- name: "Ntp: evaluate current vs desired state"
+  ansible.builtin.include_tasks: evaluate.yml
+
+- name: "Ntp: record default change status"
+  ansible.builtin.set_fact:
+    ntp_changed: false
+    ntp_warnings: []
+    ntp_convergence_required: >-
+      {{
+        ntp_action == 'configure'
+        and ntp_outcome in ['provisioning_required', 'remediation_required']
+      }}
+
+# ---------------------------------------------------------------------------
+# No-mutation paths
+# ---------------------------------------------------------------------------
+
+- name: "Ntp: report compliant outcome"
+  ansible.builtin.set_fact:
+    ntp_verification: passed
+    ntp_final_outcome: compliant
+  when: ntp_outcome == 'compliant'
+
+- name: "Ntp: log that NTP is already aligned"
+  ansible.builtin.debug:
+    msg: NTP already aligned - no changes required
+  when:
+    - ntp_action == 'configure'
+    - ntp_outcome == 'compliant'
+
+- name: "Ntp: report noncompliant verify outcome without mutating the device"
+  ansible.builtin.set_fact:
+    ntp_verification: failed
+    ntp_final_outcome: noncompliant
+  when:
+    - ntp_action == 'verify'
+    - ntp_outcome in ['provisioning_required', 'remediation_required']
+
+- name: "Ntp: report blocked outcome without mutating the device"
+  ansible.builtin.set_fact:
+    ntp_verification: not_attempted
+    ntp_final_outcome: blocked
+    ntp_warnings: "{{ ntp_blocked_reasons }}"
+  when: ntp_outcome == 'blocked'
+
+# ---------------------------------------------------------------------------
+# Mutation path
+# ---------------------------------------------------------------------------
+
+- name: "Ntp: apply changes for convergence"
+  ansible.builtin.include_tasks: apply.yml
+  when: ntp_convergence_required
+
+- name: "Ntp: record changed status from the apply results"
+  ansible.builtin.set_fact:
+    ntp_changed: >-
+      {{
+        (ntp_apply_global_result.changed | default(false))
+        or (ntp_apply_remove_result.changed | default(false))
+      }}
+    ntp_warnings: >-
+      {{
+        [
+          ('NTP authentication was enabled by this run.'
+           if not ntp_cmp.auth_ok else none),
+          ('Removed NTP server(s) not listed in ntp_servers: '
+           ~ (ntp_cmp.servers_extra | map(attribute='server') | join(', '))
+           ~ '.' if ntp_cmp.servers_extra | length > 0 else none)
+        ] | select | list
+      }}
+  when: ntp_convergence_required
+
+# Post-change verification runs only after a real configuration attempt.
+- name: "Ntp: verify resulting configuration after applying changes"
+  ansible.builtin.include_tasks: verify.yml
+  when:
+    - ntp_convergence_required
+    - not ansible_check_mode
+
+- name: "Ntp: record provisioned outcome"
+  ansible.builtin.set_fact:
+    ntp_final_outcome: provisioned
+  when:
+    - ntp_convergence_required
+    - ntp_outcome == 'provisioning_required'
+    - not ansible_check_mode
+    - ntp_indeterminate is not defined
+
+- name: "Ntp: record remediated outcome"
+  ansible.builtin.set_fact:
+    ntp_final_outcome: remediated
+  when:
+    - ntp_convergence_required
+    - ntp_outcome == 'remediation_required'
+    - not ansible_check_mode
+    - ntp_indeterminate is not defined
+
+# ntp_indeterminate is set by verify.yml's rescue block when the re-gather
+# could not be completed after bounded retries. A mutation may have reached
+# the device, so the result is unverified, not assumed failed or succeeded.
+- name: "Ntp: record unverified outcome"
+  ansible.builtin.set_fact:
+    ntp_final_outcome: unverified
+  when:
+    - ntp_convergence_required
+    - not ansible_check_mode
+    - ntp_indeterminate | default(false)
+
+# In check mode the change is only predicted. ntp_final_outcome is left
+# unset, as in the vlan role: no existing outcome fits a predicted change.
+- name: "Ntp: report predicted change in check mode"
+  ansible.builtin.set_fact:
+    ntp_verification: not_attempted
+  when:
+    - ntp_convergence_required
+    - ansible_check_mode
+
+# ---------------------------------------------------------------------------
+# Operational synchronization (report only)
+# ---------------------------------------------------------------------------
+
+- name: "Ntp: decide whether to wait for synchronization"
+  ansible.builtin.set_fact:
+    ntp_poll_for_sync: >-
+      {{ ntp_convergence_required and ntp_changed
+      and not ansible_check_mode }}
+
+- name: "Ntp: check operational synchronization"
+  ansible.builtin.include_tasks: sync.yml
+  when:
+    - ntp_outcome != 'blocked'
+    - ntp_indeterminate is not defined
+    - not (ntp_convergence_required and ansible_check_mode)
+
+# ---------------------------------------------------------------------------
+# Result
+# ---------------------------------------------------------------------------
+
+- name: "Ntp: build base capability_result"
+  ansible.builtin.set_fact:
+    capability_result:
+      host: "{{ inventory_hostname }}"
+      capability: ntp_management
+      status: "{{ 'changed' if ntp_changed else 'ok' }}"
+      execution_mode: "{{ 'check' if ansible_check_mode else 'apply' }}"
+      verification: "{{ ntp_verification }}"
+      timestamp: "{{ now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ') }}"
+      warnings: "{{ ntp_warnings + (ntp_sync_warnings | default([])) }}"
+      errors: []
+      requested_action: "{{ ntp_action }}"
+      previous_state: >-
+        {{
+          {'config': ntp_current}
+          | combine({'sync': ntp_sync}
+                    if ntp_sync is defined and ntp_resulting is not defined
+                    else {})
+        }}
+
+- name: "Ntp: add outcome to capability_result when determined"
+  ansible.builtin.set_fact:
+    capability_result: >-
+      {{ capability_result | combine({'outcome': ntp_final_outcome}) }}
+  when: ntp_final_outcome is defined
+
+- name: "Ntp: add resulting_state when post-change verification occurred"
+  ansible.builtin.set_fact:
+    capability_result: >-
+      {{
+        capability_result | combine({'resulting_state':
+          {'config': ntp_resulting}
+          | combine({'sync': ntp_sync} if ntp_sync is defined else {})
+        })
+      }}
+  when: ntp_resulting is defined

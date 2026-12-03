@@ -1,0 +1,58 @@
+---
+# Defines the public input contract for the NTP role.
+# Types and required flags only. Ranges, allowed algorithms and formats are
+# checked in tasks/validate.yml using the values in defaults/main.yml.
+
+argument_specs:
+  main:
+    short_description: >-
+      Manage authenticated NTP servers on Cisco IOS-XE devices.
+    options:
+      ntp_action:
+        type: str
+        required: true
+        choices:
+          - configure
+          - verify
+        description: >-
+          Requested action. 'configure' makes the managed NTP state present
+          and compliant. 'verify' validates, gathers and evaluates without
+          applying configuration changes.
+      # Declared optional on purpose: tasks/validate.yml rejects a missing or
+      # empty list with the message required by the Jira story
+      # ("ntp_servers variable is required"). A required flag here would
+      # replace that message with Ansible's own wording.
+      ntp_servers:
+        type: list
+        elements: str
+        required: false
+        description: >-
+          Required. NTP server IPv4 addresses. The list is authoritative: the
+          role adds missing servers and removes servers on the device that
+          are not listed. A missing or empty list is rejected during
+          validation.
+      ntp_key_id:
+        type: int
+        required: true
+        description: >-
+          Authentication key ID. Used for the key, the trusted key and the
+          key association of every listed server.
+      ntp_auth_algorithm:
+        type: str
+        required: true
+        description: >-
+          Authentication algorithm for the key. Allowed values are set in
+          defaults/main.yml.
+      ntp_auth_key:
+        type: str
+        required: true
+        no_log: true
+        description: >-
+          Authentication key string, in the form IOS-XE stores it (encryption
+          type 7). Never logged or returned in results.
+      ntp_source_interface:
+        type: str
+        required: true
+        description: >-
+          Layer 3 interface that sources NTP traffic, for example Vlan900.
+          The role never creates or changes this interface.

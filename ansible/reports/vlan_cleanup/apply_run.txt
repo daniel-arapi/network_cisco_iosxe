@@ -1,0 +1,322 @@
+
+PLAY [VLAN cleanup (remove unused, unprotected VLANs)] *************************
+
+TASK [vlan_cleanup : Validating arguments against arg spec 'main' - Remove unused, unprotected VLANs from Cisco IOS-XE devices.] ***
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: validate input] *****************************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan_cleanup/tasks/validate.yml for SW-IOL-L2-01, SW-IOL-L2-02
+
+TASK [vlan_cleanup : Vlan cleanup: reject out-of-range protected ID] ***********
+skipping: [SW-IOL-L2-01] => (item=913) 
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02] => (item=913) 
+skipping: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: gather current state] ***********************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan_cleanup/tasks/gather.yml for SW-IOL-L2-01, SW-IOL-L2-02
+
+TASK [vlan_cleanup : Vlan cleanup: gather VLAN database] ***********************
+[WARNING]: ansible-pylibssh not installed, falling back to paramiko
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: gather Layer 2 interface configuration] *****
+ok: [SW-IOL-L2-02]
+ok: [SW-IOL-L2-01]
+
+TASK [vlan_cleanup : Vlan cleanup: gather interfaces (for SVIs)] ***************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: record existing VLAN IDs] *******************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: evaluate unused and protected VLANs] ********
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan_cleanup/tasks/evaluate.yml for SW-IOL-L2-01, SW-IOL-L2-02
+
+TASK [vlan_cleanup : Vlan cleanup: collect access, voice and native VLAN IDs] ***
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: collect SVI VLAN IDs] ***********************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: reject unparseable trunk allowed-VLAN entries] ***
+skipping: [SW-IOL-L2-01] => (item=Ethernet0/3: 900) 
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02] => (item=Ethernet0/3: 901) 
+skipping: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: reset trunk accumulator] ********************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: expand trunk allowed-VLAN entries] **********
+ok: [SW-IOL-L2-01] => (item=Ethernet0/3: 900)
+ok: [SW-IOL-L2-02] => (item=Ethernet0/3: 901)
+
+TASK [vlan_cleanup : Vlan cleanup: treat a trunk that allows 'all' as using every VLAN] ***
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: compute in-use, protected and removable VLAN sets] ***
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: compute removal candidates] *****************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: set outcome] ********************************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: apply removal] ******************************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan_cleanup/tasks/apply.yml for SW-IOL-L2-01, SW-IOL-L2-02
+
+TASK [vlan_cleanup : Vlan cleanup: purge unused, unprotected VLANs] ************
+changed: [SW-IOL-L2-01] => (item=910)
+changed: [SW-IOL-L2-02] => (item=910)
+changed: [SW-IOL-L2-01] => (item=911)
+changed: [SW-IOL-L2-02] => (item=911)
+
+TASK [vlan_cleanup : Vlan cleanup: default verification and changed status] ****
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: verify resulting state] *********************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/vlan_cleanup/tasks/verify.yml for SW-IOL-L2-01, SW-IOL-L2-02
+
+TASK [vlan_cleanup : Vlan cleanup: re-gather] **********************************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: compare resulting state with intent] ********
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: fail when resulting state does not match intent] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: record final outcome] ***********************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: build capability_result] ********************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: add outcome when determined] ****************
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [vlan_cleanup : Vlan cleanup: add resulting_state after a real verification] ***
+ok: [SW-IOL-L2-01]
+ok: [SW-IOL-L2-02]
+
+TASK [result_contract : Common: validate result contract] **********************
+included: /home/debian/client01/network_cisco_iosxe/ansible/roles/result_contract/tasks/validate_result_contract.yml for SW-IOL-L2-01, SW-IOL-L2-02
+
+TASK [result_contract : Net_common-contract: Ensure capability_result is defined] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure capability_result is a mapping] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure every required key is present] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Reject unknown keys] **************
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure status is one of the allowed values] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure execution_mode is one of the allowed values] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure verification is one of the allowed values] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure required string fields are valid] ***
+skipping: [SW-IOL-L2-01] => (item=host) 
+skipping: [SW-IOL-L2-02] => (item=host) 
+skipping: [SW-IOL-L2-01] => (item=capability) 
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02] => (item=capability) 
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure timestamp is valid] ********
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure optional string fields are valid] ***
+skipping: [SW-IOL-L2-01] => (item=requested_action) 
+skipping: [SW-IOL-L2-02] => (item=requested_action) 
+skipping: [SW-IOL-L2-01] => (item=outcome) 
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02] => (item=outcome) 
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure warnings and errors are lists] ***
+skipping: [SW-IOL-L2-01] => (item=warnings) 
+skipping: [SW-IOL-L2-02] => (item=warnings) 
+skipping: [SW-IOL-L2-01] => (item=errors) 
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02] => (item=errors) 
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure warnings contain only strings] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure errors contain only strings] ***
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02]
+
+TASK [result_contract : Net_common-contract: Ensure optional state fields are mappings] ***
+skipping: [SW-IOL-L2-01] => (item=previous_state) 
+skipping: [SW-IOL-L2-02] => (item=previous_state) 
+skipping: [SW-IOL-L2-01] => (item=resulting_state) 
+skipping: [SW-IOL-L2-01]
+skipping: [SW-IOL-L2-02] => (item=resulting_state) 
+skipping: [SW-IOL-L2-02]
+
+TASK [Vlan cleanup: expose capability_result] **********************************
+ok: [SW-IOL-L2-01] => {
+    "capability_result": {
+        "capability": "vlan_cleanup",
+        "errors": [],
+        "execution_mode": "apply",
+        "host": "SW-IOL-L2-01",
+        "outcome": "removed",
+        "previous_state": {
+            "kept_in_use": [
+                900,
+                912
+            ],
+            "kept_protected": [
+                1,
+                913,
+                1002,
+                1003,
+                1004,
+                1005
+            ],
+            "removal_candidates": [
+                910,
+                911
+            ],
+            "vlan_ids": [
+                1,
+                900,
+                910,
+                911,
+                912,
+                913,
+                1002,
+                1003,
+                1004,
+                1005
+            ]
+        },
+        "requested_action": "cleanup",
+        "resulting_state": {
+            "removed": [
+                910,
+                911
+            ],
+            "vlan_ids": [
+                1,
+                900,
+                912,
+                913,
+                1002,
+                1003,
+                1004,
+                1005
+            ]
+        },
+        "status": "changed",
+        "timestamp": "2026-12-03T18:50:42Z",
+        "verification": "passed",
+        "warnings": []
+    }
+}
+ok: [SW-IOL-L2-02] => {
+    "capability_result": {
+        "capability": "vlan_cleanup",
+        "errors": [],
+        "execution_mode": "apply",
+        "host": "SW-IOL-L2-02",
+        "outcome": "removed",
+        "previous_state": {
+            "kept_in_use": [
+                901,
+                912
+            ],
+            "kept_protected": [
+                1,
+                913,
+                1002,
+                1003,
+                1004,
+                1005
+            ],
+            "removal_candidates": [
+                910,
+                911
+            ],
+            "vlan_ids": [
+                1,
+                901,
+                910,
+                911,
+                912,
+                913,
+                1002,
+                1003,
+                1004,
+                1005
+            ]
+        },
+        "requested_action": "cleanup",
+        "resulting_state": {
+            "removed": [
+                910,
+                911
+            ],
+            "vlan_ids": [
+                1,
+                901,
+                912,
+                913,
+                1002,
+                1003,
+                1004,
+                1005
+            ]
+        },
+        "status": "changed",
+        "timestamp": "2026-12-03T18:50:42Z",
+        "verification": "passed",
+        "warnings": []
+    }
+}
+
+PLAY RECAP *********************************************************************
+SW-IOL-L2-01               : ok=28   changed=1    unreachable=0    failed=0    skipped=17   rescued=0    ignored=0   
+SW-IOL-L2-02               : ok=28   changed=1    unreachable=0    failed=0    skipped=17   rescued=0    ignored=0   
+
